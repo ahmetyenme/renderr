@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renderr — AI Render Stüdyosu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3EFE6; --paper-2:#EAE5D9; --line:#D6CFBF; --line-2:#C2B9A5;
+  --ink:#1C1B19; --ink-2:#55514A; --ink-3:#8A8478;
+  --accent:#C2502C; --accent-ink:#fff; --ok:#3F6B4F; --warn:#9A6A12;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --serif:'Instrument Serif',Georgia,serif;
+  --sans:'Inter Tight',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+a.btn{color:var(--ink);text-decoration:none;display:inline-block}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:56px 1fr;height:100vh}
+/* top bar */
+.vtools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.qres{border:1px solid var(--accent);background:#F6E3D8;padding:8px 10px;margin:0 0 10px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qres b,.qbar b{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.qres span{flex:1;min-width:120px}
+.qbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--ink);padding:8px 10px;margin-bottom:12px;background:var(--paper-2)}
+.qbar span{flex:1;min-width:140px;font-size:13px}
+.qbar .prog{flex-basis:100%;height:4px;background:var(--line);order:9}
+.qbar .prog i{display:block;height:100%;background:var(--accent)}
+.qlist{border:1px solid var(--line-2);max-height:46vh;overflow:auto}
+.qrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.qrow:last-child{border-bottom:0}
+.qrow .qn{font:600 10.5px var(--mono);width:22px;color:var(--ink-3)}
+.qrow label{flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:13.5px;min-width:0}
+.qrow small{font:500 10px var(--mono);color:var(--accent)}
+.app.mem{grid-template-rows:56px auto 1fr}
+.memban{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 20px;background:#F6E3D8;border-bottom:1px solid var(--accent);font-size:13px;color:var(--ink-2)}
+.memban b{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.memban span{flex:1;min-width:200px}
+.memban .btn{padding:5px 10px;font-size:12px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line-2);background:var(--paper)}
+.brand{font:italic 30px/1 var(--serif);letter-spacing:-.5px}
+.brand b{font-style:normal;color:var(--accent);font-weight:400}
+.tag{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding-left:16px;border-left:1px solid var(--line)}
+header .sp{flex:1}
+.pill{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line-2);padding:5px 10px;border-radius:2px;display:flex;gap:8px;align-items:center;background:transparent;cursor:pointer}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.pill.api .dot{background:var(--accent)}
+/* sidebar */
+aside{border-right:1px solid var(--line-2);overflow-y:auto;padding:4px 0 24px;background:var(--paper)}
+.sec{padding:16px 20px;border-bottom:1px dashed var(--line)}
+.sec h3{margin:0 0 12px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:10px;align-items:baseline}
+.sec h3 i{font-style:normal;color:var(--accent)}
+.drop{border:1px dashed var(--line-2);padding:16px;text-align:center;cursor:pointer;background:repeating-linear-gradient(45deg,transparent 0 8px,rgba(0,0,0,.018) 8px 9px);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--ink);background-color:var(--paper-2)}
+.drop strong{display:block;font-weight:600;margin-bottom:2px}
+.drop small{color:var(--ink-3);font-size:12px}
+.linkbtn{background:none;border:0;padding:0;margin-top:10px;font:500 12px var(--mono);color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mode-help{font-size:12.5px;color:var(--ink-2);margin:10px 0 0}
+.lbl{display:block;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 7px}
+.seg{display:flex;border:1px solid var(--line-2)}
+.seg button{flex:1;background:transparent;border:0;padding:7px;font-size:12.5px;cursor:pointer;border-right:1px solid var(--line-2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--paper-2);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+textarea,input[type=text],input[type=password],select{width:100%;border:1px solid var(--line-2);background:#FBF9F4;padding:9px 10px;border-radius:0;resize:vertical;font-size:13px}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=range]{flex:1;accent-color:var(--ink)}
+.refbox{display:flex;gap:10px;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer;color:var(--ink)}.chk input{margin:0;accent-color:var(--ink)}
+.refthumb{width:64px;height:64px;border:1px solid var(--line-2);background:var(--paper-2) center/cover no-repeat;flex:none;display:grid;place-items:center;font:500 10px var(--mono);color:var(--ink-3)}
+.btn{border:1px solid var(--ink);background:transparent;padding:8px 12px;cursor:pointer;font-weight:500;font-size:13px}
+.btn:hover{background:var(--paper-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);width:100%;padding:13px;font:600 13px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:12px}
+details.prompt summary{cursor:pointer;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);list-style:none}
+details.prompt summary::before{content:'+ '}
+details.prompt[open] summary::before{content:'– '}
+details.prompt pre{white-space:pre-wrap;font:12px/1.5 var(--mono);background:#FBF9F4;border:1px solid var(--line);padding:10px;max-height:220px;overflow:auto;margin:8px 0}
+/* stage */
+main{display:grid;grid-template-rows:1fr auto;min-width:0;min-height:0;position:relative}
+.stage{position:relative;overflow:hidden;min-height:0;
+  background-color:var(--paper-2);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+.empty h1{font:italic 56px/1 var(--serif);margin:0 0 10px;letter-spacing:-1px}
+.empty p{color:var(--ink-2);max-width:440px;margin:0 auto 18px}
+.frame{position:absolute;inset:28px 28px 28px 28px;display:grid;place-items:center}
+.view{position:relative;box-shadow:0 1px 0 var(--line-2),0 18px 40px -20px rgba(0,0,0,.35);background:#fff;user-select:none;touch-action:none}
+.view canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.view .after{position:absolute;inset:0;overflow:hidden}
+.view .after canvas{position:absolute;inset:0}
+.handle{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.4);cursor:ew-resize}
+.handle::after{content:'⟷';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.badge{position:absolute;top:10px;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:rgba(28,27,25,.78);color:#fff;padding:4px 7px}
+.badge.l{left:10px}.badge.r{right:10px}
+/* title block */
+.tblock{position:absolute;right:28px;bottom:28px;background:var(--paper);border:1px solid var(--ink);font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;display:grid;grid-template-columns:auto auto;min-width:250px;z-index:3}
+.tblock div{padding:5px 8px;border-bottom:1px solid var(--line-2)}
+.tblock div:nth-child(odd){color:var(--ink-3);border-right:1px solid var(--line-2)}
+.tblock .h{grid-column:1/-1;font:italic 18px/1 var(--serif);letter-spacing:0;text-transform:none;color:var(--ink);border-right:0!important;padding:7px 8px}
+.tblock .h b{font-style:normal;color:var(--accent);font-weight:400}
+.toolbar{position:absolute;left:28px;top:28px;display:flex;gap:6px;z-index:3}
+.toolbar .btn{background:var(--paper)}
+@media (max-width:560px){.toolbar{left:16px;right:16px;top:12px;flex-wrap:wrap}.toolbar .btn{white-space:nowrap}}
+/* history */
+.history{border-top:1px solid var(--line-2);background:var(--paper);padding:10px 20px;display:flex;gap:12px;align-items:center;overflow-x:auto;min-height:92px}
+.history .h3{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);writing-mode:vertical-rl;transform:rotate(180deg);flex:none}
+.thumb{flex:none;width:104px;height:70px;border:1px solid var(--line-2);background:#ddd center/cover no-repeat;cursor:pointer;position:relative}
+.thumb.on{outline:2px solid var(--accent);outline-offset:2px}
+.chain{display:flex;align-items:center;gap:0;flex:none;padding:3px;border:1px solid transparent}
+.chain.multi{border:1px dashed var(--line-2)}
+.chain .lk{width:12px;height:1px;background:var(--ink-3);flex:none}
+.thumb .ver{position:absolute;left:3px;top:3px;font:600 9px var(--mono);background:var(--paper);color:var(--ink-2);padding:1px 3px;border:1px solid var(--line-2)}
+.thumb .ta{position:absolute;right:0;top:0;display:flex;background:var(--paper);border-left:1px solid var(--line-2);border-bottom:1px solid var(--line-2);opacity:0;transition:opacity .12s}
+.thumb:hover .ta,.thumb:focus-within .ta,.thumb.on .ta{opacity:1}
+.thumb .ta .ib{width:20px;height:20px;font-size:11px}
+.thumb .ta .ib.fav.on{color:var(--accent)}
+.thumb .star{position:absolute;right:3px;top:3px;color:var(--accent);font:12px/1 var(--mono);font-variant-emoji:text}
+.thumb:hover .star,.thumb.on .star,.thumb:focus-within .star{display:none}
+.thumb.isbase{box-shadow:inset 0 -3px 0 var(--ink)}
+#favOnly.on{color:var(--accent)}
+.thumb span{position:absolute;left:0;right:0;bottom:0;font:500 9px var(--mono);background:rgba(28,27,25,.75);color:#fff;padding:2px 4px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{color:var(--ink-3);font-size:12.5px}
+/* bridge panel (free workflow) */
+.overlay{position:fixed;inset:0;background:rgba(28,27,25,.42);display:none;place-items:center;z-index:20;padding:20px}
+.overlay.on{display:grid}
+.panel{background:var(--paper);border:1px solid var(--ink);width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
+.panel .ph{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line-2)}
+.panel .ph h2{margin:0;font:italic 26px/1 var(--serif)}
+.panel .pb{padding:6px 18px 18px}
+.x{background:none;border:0;font-size:22px;cursor:pointer;line-height:1}
+.step{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.step .n{width:30px;height:30px;border:1px solid var(--ink);display:grid;place-items:center;font:600 12px var(--mono)}
+.step.done .n{background:var(--ink);color:var(--paper)}
+.step p{margin:0;font-size:13.5px}.step small{color:var(--ink-3);font-size:12px;display:block}
+.step .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.jobbar{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:#F6E3D8;border-bottom:1px solid var(--accent);font-size:13px;color:var(--ink-2)}
+.jobbar b{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.jobbar .jmsg{flex:1;min-width:200px}
+.jobbar .jq{font:500 11px var(--mono);color:var(--ink-3)}
+.jobbar .btn{padding:4px 10px;font-size:12px}
+.jobbar .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:jp 1.4s ease-in-out infinite}
+@keyframes jp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.jobbar .pulse{animation:none}}
+.jobbar.over{background:#F8E7DF;outline:1.5px dashed var(--accent);outline-offset:-4px}
+.dropback{margin-top:14px;border:1.5px dashed var(--accent);padding:22px;text-align:center;cursor:pointer;color:var(--ink-2)}
+.dropback.over{background:#F8E7DF}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 16px;font:500 12.5px var(--mono);opacity:0;transition:.2s;z-index:40;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.busy{position:absolute;inset:0;background:rgba(243,239,230,.7);display:none;place-items:center;z-index:5;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.busy.on{display:grid}
+.busy .bar{width:180px;height:2px;background:var(--line);margin-top:10px;overflow:hidden}
+.busy .bar::after{content:'';display:block;height:100%;width:40%;background:var(--accent);animation:sl 1.1s infinite ease-in-out}
+@keyframes sl{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.note{font-size:12px;color:var(--ink-2);background:#FBF9F4;border-left:2px solid var(--warn);padding:8px 10px;margin-top:10px}
+/* project switcher + view list */
+.proj{position:relative}
+.projbtn{display:flex;align-items:baseline;gap:9px;background:transparent;border:1px solid transparent;padding:5px 10px;cursor:pointer;max-width:340px}
+.projbtn:hover,.projbtn[aria-expanded="true"]{border-color:var(--line-2);background:var(--paper-2)}
+.projbtn small{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.projbtn span{font:italic 21px/1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projbtn i{font-style:normal;font-size:10px;color:var(--ink-3)}
+.menu{position:absolute;top:calc(100% + 6px);left:0;min-width:280px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 20px 50px -24px rgba(0,0,0,.45);z-index:30}
+.menu .mh{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:10px 12px 6px}
+.mrow{display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;border-top:1px dashed var(--line)}
+.mrow.on{box-shadow:inset 2px 0 0 var(--accent);background:var(--paper-2)}
+.mrow .nm{flex:1;background:none;border:0;text-align:left;padding:9px 0;cursor:pointer;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .ct{font:500 10px var(--mono);color:var(--ink-3)}
+.ib{background:none;border:0;width:24px;height:24px;cursor:pointer;color:var(--ink-3);font:13px/1 var(--mono);font-variant-emoji:text;display:grid;place-items:center;flex:none}
+.ib:hover{color:var(--ink);background:var(--paper-2)}
+.ib.del:hover{color:var(--accent)}
+.ib:disabled{opacity:.3;cursor:default;background:none}
+.menu .add{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line-2);background:transparent;padding:10px 12px;font:500 12px var(--mono);color:var(--accent);cursor:pointer}
+.menu .add:hover{background:var(--paper-2)}
+.menu .add.sub{color:var(--ink-2);border-top:1px dashed var(--line);font-size:11px}
+.menu .add:disabled{opacity:.5;cursor:progress}
+.ask p{white-space:pre-line}
+.views{display:flex;flex-direction:column;border:1px solid var(--line-2);margin-bottom:10px}
+.vrow{display:flex;align-items:center;gap:8px;padding:5px 4px 5px 5px;border-bottom:1px solid var(--line);cursor:pointer}
+.vrow:last-child{border-bottom:0}
+.vrow:hover{background:var(--paper-2)}
+.vrow.on{background:var(--paper-2);box-shadow:inset 2px 0 0 var(--accent)}
+.vrow .vt{width:46px;height:31px;flex:none;border:1px solid var(--line-2);background:#ddd center/cover no-repeat}
+.vrow .vn{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .vn small{display:block;font:500 9.5px var(--mono);letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase}
+.vrow .acts{display:flex;opacity:0;transition:opacity .12s}
+.vrow:hover .acts,.vrow.on .acts,.vrow:focus-within .acts{opacity:1}
+.ask input{width:100%;padding:9px 10px;border:1px solid var(--line-2);background:#FBF9F4;margin-top:4px}
+.ask p{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
+.btn.danger{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* touch-to-fix list */
+.mats{display:flex;flex-direction:column;border:1px solid var(--line-2)}
+.mats:empty{display:none}
+.mrow{display:flex;align-items:center;gap:8px;padding:5px 4px 5px 5px;border-bottom:1px solid var(--line);cursor:pointer;background:#FBF9F4}
+.mrow:last-child{border-bottom:0}
+.mrow:hover{background:var(--paper-2)}
+.mrow .mno{width:20px;height:20px;flex:none;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 10.5px var(--mono)}
+.mrow .msw,.matprev{width:26px;height:26px;flex:none;border:1px solid var(--line-2);background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(0,0,0,.06) 4px 5px) center/cover no-repeat}
+.mrow .mn{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mn small{display:block;font:500 9.5px var(--mono);letter-spacing:.04em;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
+.mrow .acts{display:none}
+.mrow:hover .acts,.mrow:focus-within .acts,.mrow.on .acts{display:flex}
+.mrow:hover .mmc,.mrow:focus-within .mmc,.mrow.on .mmc{display:none}
+@media (hover:none){.mrow .acts{display:flex}.mrow .mmc{display:none}}
+.matadd{margin-top:8px}
+.matadd select{flex:1;min-width:0;padding:5px 8px;font-size:12px}
+.matadd .btn{flex:none}
+.matprev{width:64px;height:64px;display:grid;place-items:center;font:500 10px var(--mono);color:var(--ink-3)}
+.matprev.has{color:transparent}
+#matColor{width:34px;height:28px;padding:0;border:1px solid var(--line-2);background:none;cursor:pointer;vertical-align:middle}
+.matfoot{margin-top:16px;display:flex;gap:8px;align-items:center}
+.matfoot .sp{flex:1}
+.btn.ghostdanger{border-color:var(--accent);color:var(--accent)}
+#ask{z-index:30}
+.fixlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fixrow{display:grid;grid-template-columns:24px minmax(0,1fr) 26px;min-width:0;gap:8px;align-items:start;border:1px solid var(--line-2);padding:8px;background:#FBF9F4}
+.fixrow.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.fixrow.missing textarea{outline:2px solid var(--accent);outline-offset:-1px}
+.fixrow .no{width:22px;height:22px;border-radius:50%;color:#fff;display:grid;place-items:center;font:600 11px var(--mono);margin-top:4px}
+.fixrow textarea{min-width:0;padding:6px 8px;font-size:12.5px;min-height:36px}
+.fixrow .x{background:none;border:0;cursor:pointer;font:500 16px var(--mono);color:var(--ink-3);padding:4px}
+.fixrow .x:hover{color:var(--accent)}
+.fixempty{border:1px dashed var(--line-2);padding:14px;text-align:center;color:var(--ink-3);font-size:12.5px}
+/* marker layer (pin / rect / lasso) */
+.mk-layer{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;touch-action:auto;z-index:3}
+.mk-layer.active{pointer-events:auto;touch-action:none;cursor:crosshair}
+.mk-layer.active.t-select{cursor:default}
+.mk-layer .mk{cursor:move}
+.mk-layer .mk.on>:first-child{stroke-width:3.5}
+.mk-layer text{font-family:var(--mono);font-weight:600;pointer-events:none;user-select:none}
+.mk-layer .mk-h{fill:#fff;stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:nwse-resize}
+.mk-layer .mk-h[data-h=ne],.mk-layer .mk-h[data-h=sw]{cursor:nesw-resize}
+.mk-layer .mk-h[data-h=r]{cursor:ew-resize}
+.mk-layer .mk-draft{fill:rgba(28,27,25,.06);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.mk-layer.mk-mat{z-index:2}
+.mk-layer.mk-mat.active{z-index:3}
+.mk-pal.mk-pal-mat{border-style:dashed}
+.mmbar{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 6px;background:var(--paper);border:1px dashed var(--ink);font-size:13px;max-width:min(560px,calc(100vw - 56px))}
+.mmbar .mno{width:22px;height:22px;flex:none;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 11px var(--mono)}
+.mmbar .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmbar small{font:500 10px var(--mono);color:var(--ink-3);white-space:nowrap}
+.mrow .ib.mm.on{background:var(--ink);color:var(--paper)}
+.mrow .mmc{font:600 9.5px var(--mono);color:var(--ink-2);white-space:nowrap}
+#colDlg .panel{width:min(1100px,100%)}
+#pdfDlg{z-index:30}
+#pdfDlg .panel{width:min(760px,100%)}
+#pdfDlg .pdfmeta{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:10px 0 12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+#pdfGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.pdfpg{position:relative;border:1px solid var(--line-2);background:var(--paper-2);padding:6px 6px 22px;cursor:pointer;min-height:120px;display:grid;place-items:center;font:inherit;color:var(--ink)}
+.pdfpg:hover{border-color:var(--ink)}
+.pdfpg canvas{max-width:100%;max-height:170px;display:block;background:#fff;box-shadow:0 1px 0 var(--line)}
+.pdfpg .n{position:absolute;left:6px;bottom:4px;font:500 10px var(--mono);letter-spacing:.1em;color:var(--ink-2)}
+.pdfpg .ck{position:absolute;right:6px;top:6px;width:18px;height:18px;border:1px solid var(--ink-2);background:var(--paper);font:600 11px/16px var(--mono);text-align:center;color:transparent}
+.pdfpg.on{border-color:var(--accent);outline:1px solid var(--accent)}
+.pdfpg.on .ck{background:var(--accent);border-color:var(--accent);color:#fff}
+.pdfpg.on .n{color:var(--accent)}
+#pdfDlg .pdffoot{margin-top:16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+#pdfDlg .pdffoot .sp{flex:1}
+#pdfOk{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#pdfOk:disabled{opacity:.45;cursor:not-allowed}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:5px 0;cursor:pointer}
+.chk input{accent-color:var(--accent);margin:0}
+.colprev{display:block;width:100%;max-height:68vh;object-fit:contain;border:1px solid var(--line-2);background:#fff}
+.mk-pal{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);flex-wrap:wrap;z-index:4;display:flex;align-items:center;gap:2px;padding:3px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 6px 16px -8px rgba(0,0,0,.35);touch-action:manipulation}
+.mk-pal button{width:30px;height:30px;border:0;background:transparent;cursor:pointer;font:500 15px var(--mono);display:grid;place-items:center;border-radius:1px}
+.mk-pal button:hover{background:var(--paper-2)}
+.mk-pal button.on{background:var(--ink);color:var(--paper)}
+.mk-pal button:disabled{opacity:.3;cursor:default;background:transparent}
+.mk-pal input[type=range]{width:78px;accent-color:var(--accent);margin:0 4px}
+.mk-pal .mk-sep{width:1px;align-self:stretch;background:var(--line-2);margin:2px 3px}
+.mk-pal .mk-n{font:500 10.5px var(--mono);color:var(--ink-3);min-width:22px;text-align:center}
+@media (max-width:860px){.mk-pal{top:auto;bottom:calc(100% + 8px);left:0;max-width:100%}.mk-pal button{width:34px;height:34px}.mk-pal input[type=range]{width:64px}}
+@media (max-width:860px){header{gap:10px;padding:0 12px;min-width:0}header>*{min-width:0}.brand{font-size:24px}.pill{padding:5px 8px;font-size:10px}.app{grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto 70vh}.app.mem{grid-template-rows:56px auto auto 70vh}.memban{padding:8px 12px}aside{border-right:0;border-bottom:1px solid var(--line-2)}.tag{display:none}.tblock{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Render<b>r</b></div>
+    <div class="tag">AI render stüdyosu · kişisel</div>
+    <div class="proj">
+      <button class="projbtn" id="projBtn" aria-haspopup="true" aria-expanded="false" title="Projeler"><small>Proje</small><span id="projName">—</span><i>▾</i></button>
+      <div class="menu" id="projMenu" hidden>
+        <div class="mh">Projeler</div>
+        <div id="projList"></div>
+        <button class="add" id="newProj">+ Yeni proje</button>
+        <button class="add sub" id="expProj" title="Etkin projeyi görselleriyle tek dosyaya kaydet">⇩ Projeyi dışa aktar (.renderr.json)</button>
+        <button class="add sub" id="impProj" title=".renderr.json dosyasından proje yükle">⇧ Proje içe aktar…</button>
+        <input type="file" id="impFile" accept=".json,.renderr.json,application/json" hidden>
+        <button class="add sub" id="wipeAll" style="color:var(--accent)" title="Tüm projeleri, görünümleri, malzemeleri ve render'ları bu tarayıcıdan siler">✕ Tüm verileri sil…</button>
+      </div>
+    </div>
+    <div class="sp"></div>
+    <button class="pill" id="enginePill" title="Motor ayarları"><span class="dot"></span><span id="engineLabel">Ücretsiz · ChatGPT / Gemini</span></button>
+  </header>
+  <div class="memban" id="memBan" role="status" hidden>
+    <b>Kalıcı kayıt kapalı</b>
+    <span>Tarayıcı depolaması kullanılamıyor (gizli pencere ya da engellenmiş site verisi). Çalışabilirsin, ama sayfa kapanınca her şey silinir.</span>
+    <button class="btn" id="memExport" title="Etkin projeyi .renderr.json olarak kaydet">⇩ Projeyi dışa aktar</button>
+  </div>
+
+  <aside>
+    <div class="sec" id="moodSec">
+      <h3><i>01</i> Moodboard</h3>
+      <div class="refbox">
+        <div class="refthumb" id="refThumb">YOK</div>
+        <div><button class="btn sm" id="refBtn">Görsel / PDF seç</button><br><small class="hint" id="refHint">Renk paleti ve malzeme havası alınır</small></div>
+      </div>
+      <input type="file" id="refFile" accept="image/*,application/pdf,.pdf" hidden>
+      <label class="chk" id="useRefRow"><input type="checkbox" id="useRefChk" checked> Render'a ek görsel olarak gönder</label>
+    </div>
+
+    <div class="sec">
+      <h3><i>02</i> SketchUp kesitleri</h3>
+      <div class="views" id="viewList" hidden></div>
+      <div class="qres" id="qRes" hidden></div>
+      <div class="vtools" id="vTools" hidden><button class="btn sm" id="qBtn" title="Açıları sırayla render'la">Sıralı render…</button></div>
+      <div class="drop" id="drop">
+        <strong id="dropTitle">SketchUp kesit / sahne görüntüsü</strong>
+        <small>Sürükle, tıkla ya da Ctrl+V ile yapıştır · PNG, JPG, PDF</small>
+      </div>
+      <input type="file" id="file" accept="image/*,application/pdf,.pdf" hidden>
+      <button class="linkbtn" id="sampleBtn">Örnek sahneyle dene →</button>
+    </div>
+
+    <div class="sec" id="fixSec" hidden>
+      <h3><i>02</i> Dokun &amp; düzelt</h3>
+      <p class="mode-help" style="margin-top:0">Render'a dokun: numaralı işaret düşer. Üstteki araçlarla dikdörtgen ya da kement çizebilir, işaretleri taşıyıp boyutlandırabilirsin. İşaretsiz her yer aynen kalır.</p>
+      <div class="fixlist" id="fixList"></div>
+      <button class="linkbtn" id="fixCancel">Vazgeç, düzeltmeden çık</button>
+    </div>
+
+    <div class="sec" id="modeSec">
+      <h3><i>03</i> Malzeme işaretleri</h3>
+
+      <!-- render -->
+      <div>
+        <span class="lbl">Mekân</span>
+        <div class="seg" id="space"><button data-v="interior" class="on">İç mekân</button><button data-v="exterior">Dış cephe</button></div>
+        <span class="lbl">Malzeme listesi</span>
+        <div class="mats" id="matList"></div>
+        <div class="row matadd"><button class="btn sm" id="matNew">+ Yeni malzeme</button><select id="matLib" aria-label="Kütüphaneden malzeme ekle"></select></div>
+        <small class="hint" id="matHint"></small>
+        <label class="chk" id="guideRow" hidden><input type="checkbox" id="guideChk" checked> Malzeme kolajını 2. görsel olarak gönder</label>
+        <span class="lbl">Ek not (isteğe bağlı)</span>
+        <textarea id="notes" rows="2" placeholder="ör. açık meşe parke, travertin sehpa, keten perdeler, sıcak 2700K spotlar"></textarea>
+      </div>
+
+    </div>
+
+    <div class="sec">
+      <h3><i>04</i> Prompt</h3>
+      <details class="prompt"><summary>Oluşan prompt</summary><pre id="promptOut"></pre><button class="btn sm" id="copyPrompt">Prompt'u kopyala</button></details>
+    </div>
+
+    <div class="sec" style="border-bottom:0">
+      <button class="btn primary" id="go" disabled>Render al</button>
+      <p class="hint" id="goHint" style="margin:8px 0 0">Önce bir görünüm yükle.</p>
+    </div>
+  </aside>
+
+  <main>
+    <div class="jobbar" id="jobBar" role="status" aria-live="polite" hidden><span class="pulse"></span><b>ChatGPT</b><span class="jmsg" id="jobMsg"></span><span class="jq" id="jobQ" hidden></span><span id="jobActs"></span></div>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">
+        <div>
+          <h1>Bir kesit bırak.</h1>
+          <p>Moodboard'u ekle, SketchUp kesitini yükle, malzemeleri işaretle, render al. Geometri, kamera ve açıklıklar korunur.</p>
+          <button class="btn" id="sampleBtn2">Örnek sahneyle dene</button>
+        </div>
+      </div>
+      <div class="toolbar" id="toolbar" hidden>
+        <button class="btn sm" id="fixBtn" hidden>Dokun &amp; düzelt</button>
+        <button class="btn sm" id="cleanBtn" hidden title="Sonuçta kalan işaret halkalarını sildirmek için bu render'ı tekrar gönder">İşaretleri temizle</button>
+        <button class="btn sm" id="useAsBase" hidden>Bunu temel yap</button>
+        <button class="btn sm" id="mmShow" hidden title="Malzeme işaretlerini göster / gizle">İşaretler</button>
+        <button class="btn sm" id="colBtn" hidden title="Render + numaralı malzeme işaretleri + liste, PNG">Kolaj</button>
+        <button class="btn sm" id="saveBtn" hidden>İndir</button>
+        <button class="btn sm" id="addResultBtn">Sonuç ekle</button>
+      </div>
+      <div class="toolbar" id="mmTools" hidden><div class="mmbar"><span class="mno" id="mmNo">1</span><span class="t" id="mmName"></span><small id="mmCount"></small><button class="btn sm" id="mmDone">Bitti</button></div></div>
+      <div class="frame" id="frame" hidden>
+        <div class="view" id="view">
+          <canvas id="baseC"></canvas>
+          <div class="after" id="after" hidden><canvas id="resC"></canvas></div>
+          <div class="handle" id="handle" hidden></div>
+          <div class="badge l" id="bL" hidden>Model</div>
+          <div class="badge r" id="bR" hidden>Render</div>
+        </div>
+      </div>
+      <div class="tblock" id="tblock" hidden>
+        <div class="h">Render<b>r</b></div>
+        <div>Mod</div><div id="tbMode">—</div>
+        <div>Işık</div><div id="tbLight">—</div>
+        <div>Motor</div><div id="tbEngine">—</div>
+        <div>Tarih</div><div id="tbDate">—</div>
+        <div style="border-bottom:0">Drawn by</div><div style="border-bottom:0">Ahmet Yenme</div>
+      </div>
+      <div class="busy" id="busy"><div style="text-align:center">Render alınıyor<div class="bar"></div></div></div>
+    </div>
+    <div class="history" id="history">
+      <div class="h3">Arşiv</div>
+      <button class="ib" id="favOnly" title="Yalnız favoriler" aria-label="Yalnız favoriler" aria-pressed="false" hidden>☆︎</button>
+      <div class="hint" id="histEmpty">Render'lar burada birikir. Birine tıklayıp modelle karşılaştır.</div>
+    </div>
+  </main>
+</div>
+
+<!-- free bridge panel -->
+<div class="overlay" id="qDlg">
+  <div class="panel" style="width:min(480px,100%)">
+    <div class="ph"><h2>Sıralı render</h2><button class="x" data-close>×</button></div>
+    <div class="pb">
+      <p class="mode-help" style="margin-top:0" id="qHelp"></p>
+      <div class="qlist" id="qList"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;align-items:center"><small class="hint" id="qCount" style="flex:1"></small><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="qStart">Başlat</button></div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="bridge">
+  <div class="panel">
+    <div class="ph"><h2>Ücretsiz render · 4 adım</h2><button class="x" data-close>×</button></div>
+    <div class="pb">
+      <div class="qbar" id="qBar" hidden></div>
+      <div class="step" id="st1"><div class="n">1</div><div><p>Görseli kopyala</p><small id="st1sub">Hazırlanan görüntü panoya kopyalanır (olmazsa indirilir).</small></div><div class="acts"><button class="btn sm" id="copyImg">Kopyala</button><button class="btn sm" id="dlImg">İndir</button><button class="btn sm" id="dlAll" hidden>Tümünü indir</button></div></div>
+      <div id="stExtra"></div>
+      <div class="step" id="st2"><div class="n">2</div><div><p>Uygulamayı aç, görseli yapıştır</p><small>ChatGPT geometriyi en iyi korur. Görselleri numara sırasıyla ekle. Gemini'de "Görsel oluştur" aracını seç.</small></div><div class="acts"><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a><a class="btn sm" href="https://aistudio.google.com/" target="_blank" rel="noopener">AI Studio</a></div></div>
+      <div class="step" id="st3"><div class="n">3</div><div><p>Prompt'u kopyala, yapıştır, gönder</p><small>İngilizce yazıldı; modeller böyle daha iyi uyuyor.</small></div><div class="acts"><button class="btn sm" id="copyPrompt2">Kopyala</button></div></div>
+      <div class="step" id="st4" style="border-bottom:0"><div class="n">4</div><div><p>Sonucu buraya getir</p><small>Gelen render'ı kaydedip sürükle ya da kopyalayıp Ctrl+V.</small></div><div></div></div>
+      <div class="dropback" id="dropback">Render'ı buraya bırak · tıkla · ya da Ctrl+V</div>
+      <input type="file" id="resFile" accept="image/*" hidden>
+    </div>
+  </div>
+</div>
+
+<!-- engine settings -->
+<div class="overlay" id="settings">
+  <div class="panel">
+    <div class="ph"><h2>Motor</h2><button class="x" data-close>×</button></div>
+    <div class="pb">
+      <span class="lbl">Render nasıl alınsın?</span>
+      <div class="seg" id="engine"><button data-v="bridge" class="on">Ücretsiz (uygulama üzerinden)</button><button data-v="api">API anahtarı ile</button></div>
+      <div id="apiFields" hidden>
+        <span class="lbl">Gemini API anahtarı</span>
+        <input type="password" id="apiKey" placeholder="AIza…">
+        <span class="lbl">Model</span>
+        <select id="model">
+          <option value="gemini-3.1-flash-image">Nano Banana 2 · gemini-3.1-flash-image</option>
+          <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite · gemini-3.1-flash-lite-image</option>
+          <option value="gemini-3-pro-image">Nano Banana Pro · gemini-3-pro-image</option>
+        </select>
+        <div class="note">Gemini API'nin ücretsiz katmanında görsel üretim kotası 0. Bu mod faturalandırması açık bir anahtar ister ve her render ücretlidir. Anahtar yalnızca bu tarayıcıda saklanır.</div>
+      </div>
+      <div id="bridgeInfo" class="note" style="border-left-color:var(--ok)">Renderr görseli ve prompt'u hazırlar. Sen bunları ChatGPT ya da Gemini uygulamasına yapıştırırsın, gelen sonucu geri sürüklersin. Ücret yok, API anahtarı yok.<br><small>Renderr klasörü: <b id="fsName">seçilmedi</b> <button class="btn sm" id="fsPick">Klasörü değiştir</button></small></div>
+      <div style="margin-top:16px;text-align:right"><button class="btn" data-close>Tamam</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ask">
+  <div class="panel ask" style="width:min(420px,100%)">
+    <div class="ph"><h2 id="askTitle">—</h2><button class="x" data-ask="0">×</button></div>
+    <div class="pb">
+      <input id="askInput" maxlength="80" hidden>
+      <p id="askText" hidden></p>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="askCancel" data-ask="0">Vazgeç</button><button class="btn" id="askAlt" data-ask="2" hidden>—</button><button class="btn" id="askOk" data-ask="1">Tamam</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="colDlg">
+  <div class="panel">
+    <div class="ph"><h2>Malzeme kolajı</h2><button class="x" data-col="0" aria-label="Kapat">×</button></div>
+    <div class="pb">
+      <img class="colprev" id="colImg" alt="Açıklamalı malzeme kolajı önizlemesi">
+      <p class="hint" id="colInfo"></p>
+      <div class="matfoot"><span class="sp"></span><button class="btn" data-col="0">Kapat</button><button class="btn" id="colDl">PNG indir</button></div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="matDlg">
+  <div class="panel" style="width:min(460px,100%)">
+    <div class="ph"><h2 id="matTitle">Malzeme</h2><button class="x" data-mat="0" aria-label="Kapat">×</button></div>
+    <div class="pb">
+      <span class="lbl">Ad</span><input type="text" id="matName" maxlength="60" placeholder="ör. Açık meşe parke">
+      <span class="lbl">Kısa açıklama</span><input type="text" id="matDesc" maxlength="140" placeholder="ör. geniş tahta, mat vernik">
+      <span class="lbl">Kategori</span><select id="matCat"></select>
+      <span class="lbl">Prompt metni (İngilizce)</span><textarea id="matEn" rows="2" maxlength="240"></textarea>
+      <small class="hint">Boş kalırsa ad ve açıklama aynen kullanılır.</small>
+      <span class="lbl">Renk örneği / doku</span>
+      <div class="refbox">
+        <div class="matprev" id="matPrev">YOK</div>
+        <div>
+          <input type="color" id="matColor" value="#c8a27a" aria-label="Renk"> <button class="btn sm" id="matTexBtn">Doku görseli</button> <button class="btn sm" id="matClr">Kaldır</button>
+          <br><small class="hint">Doku ≤256 px'e küçültülür.</small>
+        </div>
+      </div>
+      <input type="file" id="matTexFile" accept="image/*,application/pdf,.pdf" hidden>
+      <p class="hint" id="matUsage" hidden></p>
+      <div class="matfoot"><button class="btn sm ghostdanger" id="matDel" hidden>Kütüphaneden sil</button><span class="sp"></span><button class="btn" data-mat="0">Vazgeç</button><button class="btn" id="matOk">Kaydet</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pdfDlg">
+  <div class="panel">
+    <div class="ph"><h2>PDF sayfası seç</h2><button class="x" data-pdf="0">×</button></div>
+    <div class="pb">
+      <div class="pdfmeta"><span id="pdfName">—</span><span id="pdfCount">—</span></div>
+      <div id="pdfGrid"></div>
+      <p class="hint" style="margin:12px 0 0">Tek sayfa seçersen görsel olarak, birden fazla seçersen tek bir kolaj olarak kullanılır.</p>
+      <div class="pdffoot"><button class="btn sm" id="pdfAll">Tümünü seç</button><span class="sp"></span><button class="btn" data-pdf="0">Vazgeç</button><button class="btn" id="pdfOk" data-pdf="1">Kullan</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- data layer: IndexedDB with schema versioning + in-memory fallback ----------
+   Stores: projects, views (index projectId), renders (index viewId), blobs (image Blobs), materials (index projectId).
+   window.RenderrDB = default instance; window.createRenderrDB(opts) builds others (tests). */
+(()=>{
+const SCHEMA=2;
+const MIGRATIONS={
+  1(db){
+    db.createObjectStore('projects',{keyPath:'id'});
+    db.createObjectStore('views',{keyPath:'id'}).createIndex('projectId','projectId');
+    db.createObjectStore('renders',{keyPath:'id'}).createIndex('viewId','viewId');
+    db.createObjectStore('blobs',{keyPath:'id'});
+  },
+  2(db){ // project material library
+    db.createObjectStore('materials',{keyPath:'id'}).createIndex('projectId','projectId');
+  }
+};
+const STORES=['projects','views','renders','blobs','materials'];
+const INDEXES={views:['projectId'],renders:['viewId'],materials:['projectId']};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const clone=v=>v instanceof Blob?v:structuredClone(v);
+
+function memoryBackend(){
+  const S=Object.fromEntries(STORES.map(k=>[k,new Map()]));
+  return {
+    async get(s,id){const v=S[s].get(id);return v===undefined?undefined:clone(v)},
+    async put(s,o){S[s].set(o.id,clone(o));return o.id},
+    async del(s,id){S[s].delete(id)},
+    async list(s,index,value){return [...S[s].values()].filter(o=>index==null||o[index]===value).map(clone)},
+    async clear(){Object.values(S).forEach(m=>m.clear())}
+  };
+}
+function idbBackend(db){
+  const tx=(s,mode)=>db.transaction(s,mode).objectStore(s);
+  const done=t=>new Promise((res,rej)=>{t.oncomplete=()=>res();t.onabort=t.onerror=()=>rej(t.error)});
+  return {
+    get:(s,id)=>req(tx(s,'readonly').get(id)),
+    async put(s,o){const st=tx(s,'readwrite');st.put(o);await done(st.transaction);return o.id},
+    async del(s,id){const st=tx(s,'readwrite');st.delete(id);await done(st.transaction)},
+    list(s,index,value){const st=tx(s,'readonly');return req(index==null?st.getAll():st.index(index).getAll(value))},
+    async clear(){const t=db.transaction(STORES,'readwrite');STORES.forEach(s=>t.objectStore(s).clear());await done(t)},
+    close:()=>db.close()
+  };
+}
+function openIdb(name,version,migrations){
+  return new Promise((res,rej)=>{
+    if(typeof indexedDB==='undefined'||!indexedDB)return rej(new Error('indexedDB unavailable'));
+    let r;try{r=indexedDB.open(name,version)}catch(e){return rej(e)}
+    r.onupgradeneeded=e=>{const db=r.result;for(let v=e.oldVersion+1;v<=version;v++){if(migrations[v])migrations[v](db,r.transaction,e.oldVersion)}};
+    r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();res(db)};
+    r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('indexedDB blocked'));
+  });
+}
+
+window.createRenderrDB=function({name='renderr',version=SCHEMA,migrations=MIGRATIONS,forceMemory=false}={}){
+  let be=null,persistent=false,ready=null;
+  const init=()=>ready||(ready=(async()=>{
+    if(!forceMemory){try{be=idbBackend(await openIdb(name,version,migrations));persistent=true;return}catch(e){console.warn('[Renderr] IndexedDB kullanılamıyor, bellek moduna geçildi:',e&&e.message)}}
+    be=memoryBackend();persistent=false;
+  })());
+  const wrap=fn=>async(...a)=>{await init();try{return await fn(...a)}catch(e){if(e&&e.name==='QuotaExceededError'){if(e.message==='Depolama alanı doldu')throw e;const q=new Error('Depolama alanı doldu');q.name='QuotaExceededError';q.cause=e;throw q}throw e}};
+  let failWrites=0,failSkip=0; // test hook: after skipping K writes, the next N writes throw QuotaExceededError
+  const write=(s,o)=>{if(failWrites>0&&failSkip>0)failSkip--;else if(failWrites>0){failWrites--;const e=new DOMException('simulated quota','QuotaExceededError');return Promise.reject(e)}return be.put(s,o)};
+  const api={
+    SCHEMA:version, uid,
+    ready:async()=>{await init();return{persistent}},
+    get persistent(){return persistent},
+    simulateQuota:(n=1,skip=0)=>{failWrites=n;failSkip=skip},
+    get:wrap((s,id)=>be.get(s,id)),
+    put:wrap((s,o)=>{if(!o.id)o.id=uid();return write(s,o)}),
+    delete:wrap((s,id)=>be.del(s,id)),
+    list:wrap((s,by)=>{const k=by&&Object.keys(by)[0];if(k&&!(INDEXES[s]||[]).includes(k))throw new Error(`No index ${s}.${k}`);return be.list(s,k||null,k?by[k]:undefined)}),
+    clear:wrap(()=>be.clear()),
+    putBlob:wrap(async(blob,id)=>{id=id||uid();await write('blobs',{id,blob,type:blob.type,size:blob.size});return id}),
+    getBlob:wrap(async id=>{const r=await be.get('blobs',id);return r?r.blob:null}),
+    /* canvas -> stored full image (<=max px) + thumbnail (<=320 px); returns {imageId, thumbId, width, height} */
+    saveImage:wrap(async(canvas,{max=1600,thumb=320,type='image/jpeg',quality=.92}={})=>{
+      const scaled=(src,m)=>{const r=Math.min(1,m/Math.max(src.width,src.height));if(r===1)return src;const c=document.createElement('canvas');c.width=Math.round(src.width*r);c.height=Math.round(src.height*r);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
+      const toBlob=(c,t,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob failed')),t,q));
+      const full=scaled(canvas,max),th=scaled(canvas,thumb);
+      const imageId=await api.putBlob(await toBlob(full,type,quality));
+      let thumbId;try{thumbId=await api.putBlob(await toBlob(th,'image/jpeg',.8))}catch(e){await be.del('blobs',imageId).catch(()=>{});throw e} // no half-written image
+      return{imageId,thumbId,width:full.width,height:full.height};
+    }),
+    /* Blob id -> canvas */
+    loadImage:wrap(async id=>{const b=await api.getBlob(id);if(!b)return null;const bm=await createImageBitmap(b);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close&&bm.close();return c}),
+    estimate:async()=>{try{return navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null}catch(e){return null}},
+    close:async()=>{await init();be.close&&be.close()}
+  };
+  return api;
+};
+window.RenderrDB=window.createRenderrDB();
+window.RenderrDB.ready();
+})();
+</script>
+
+<script>
+/* ---------- MarkerLayer: numbered pin / rectangle / lasso markers over an image ----------
+   createMarkerLayer(host,{width,height,radiusPct,palette,onChange}) -> api
+   Markers live in image coordinates (SVG viewBox = image size), so they follow any resize. */
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const COLORS=['#C2502C','#2F6690','#3F6B4F','#B8860B','#7B4B94','#1C1B19'];
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const bbox=pts=>pts.reduce((b,[x,y])=>({x0:Math.min(b.x0,x),y0:Math.min(b.y0,y),x1:Math.max(b.x1,x),y1:Math.max(b.y1,y)}),{x0:1/0,y0:1/0,x1:-1/0,y1:-1/0});
+const pathD=(pts,close)=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')+(close?'Z':'');
+let seq=0;
+const mid=()=>'m'+Date.now().toString(36)+(seq++).toString(36);
+
+function createMarkerLayer(host,opts={}){
+  let W=opts.width||1000,H=opts.height||1000,markers=[],tool=null,sel=null,op=null,colorN=0,sliderBefore=null,lastSel=null;
+  /* variant 'material': dashed outline + dark square tag (fix markers: translucent fill + round colored badge) */
+  const MAT=opts.variant==='material',INK='#1C1B19';
+  const colOf=m=>(opts.colorOf&&opts.colorOf(m))||m.color;
+  const labelOf=(m,i)=>opts.label?opts.label(m,i):String(i+1);
+  let radiusPct=opts.radiusPct||4;
+  const undoS=[],redoS=[],ptrs=new Map();
+  const baseCls='mk-layer'+(MAT?' mk-mat':'');
+  const svg=mk('svg',{class:baseCls,preserveAspectRatio:'none'});host.appendChild(svg);
+  const gM=mk('g',{},svg),gH=mk('g',{},svg),draft=mk('path',{class:'mk-draft',d:''},svg);
+  let pal=null,slider=null,count=null;
+  if(opts.palette!==false){
+    pal=document.createElement('div');pal.className='mk-pal'+(MAT?' mk-pal-mat':'');pal.hidden=true;
+    pal.innerHTML='<button data-t="select" title="Seç / taşı">↖</button><button data-t="pin" title="Nokta (yarıçaplı)">◉</button><button data-t="rect" title="Dikdörtgen">▭</button><button data-t="lasso" title="Kement (serbest)">✎</button>'+
+      '<span class="mk-sep"></span><input type="range" min="1" max="25" step="0.5" title="Nokta yarıçapı"><span class="mk-sep"></span>'+
+      '<button data-a="undo" title="Geri al (Ctrl+Z)">↶</button><button data-a="redo" title="Yinele (Ctrl+Shift+Z)">↷</button><button data-a="del" title="Seçiliyi sil (Del)">×</button><span class="mk-n"></span>';
+    host.appendChild(pal);slider=pal.querySelector('input');count=pal.querySelector('.mk-n');slider.value=radiusPct;
+    pal.addEventListener('pointerdown',e=>e.stopPropagation());
+    pal.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.t)api.setTool(b.dataset.t);else if(b.dataset.a==='undo')undo();else if(b.dataset.a==='redo')redo();else if(b.dataset.a==='del'&&sel)remove(sel)});
+    slider.addEventListener('input',()=>{radiusPct=+slider.value;const m=get(sel);
+      if(m&&m.type==='pin'){if(!sliderBefore)sliderBefore=clone(markers);m.r=radAbs();draw()}});
+    slider.addEventListener('change',()=>{if(sliderBefore&&!same(sliderBefore,markers))commit(sliderBefore);sliderBefore=null});
+  }
+  const get=id=>markers.find(m=>m.id===id);
+  const maxS=()=>Math.max(W,H);
+  const radAbs=()=>radiusPct/100*maxS();
+  const minR=()=>maxS()*.005,maxR=()=>maxS()*.5;
+  const k=()=>{const r=svg.getBoundingClientRect();return r.width?W/r.width:1}; // image units per CSS px
+  function pos(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+  const clampP=p=>({x:clamp(p.x,0,W),y:clamp(p.y,0,H)});
+  function setViewBox(){svg.setAttribute('viewBox',`0 0 ${W} ${H}`)}
+  setViewBox();
+  function changed(){draw();if(opts.onChange)try{opts.onChange(api.getMarkers())}catch(e){console.error(e)}}
+  function commit(before){undoS.push(before);if(undoS.length>100)undoS.shift();redoS.length=0;changed()}
+  function undo(){if(!undoS.length)return false;cancelOp();redoS.push(clone(markers));markers=undoS.pop();if(!get(sel))sel=null;changed();return true}
+  function redo(){if(!redoS.length)return false;cancelOp();undoS.push(clone(markers));markers=redoS.pop();if(!get(sel))sel=null;changed();return true}
+  function norm(m){
+    if(!m.id&&opts.defaults)m={...opts.defaults(),...m};
+    const o={id:m.id||mid(),type:m.type,color:m.color||COLORS[colorN++%COLORS.length],note:m.note||''};
+    if(m.matId)o.matId=m.matId;
+    if(m.type==='pin'){o.x=clamp(+m.x,0,W);o.y=clamp(+m.y,0,H);o.r=clamp(+m.r||radAbs(),minR(),maxR())}
+    else if(m.type==='rect'){const x0=clamp(Math.min(m.x,m.x+m.w),0,W),y0=clamp(Math.min(m.y,m.y+m.h),0,H),x1=clamp(Math.max(m.x,m.x+m.w),0,W),y1=clamp(Math.max(m.y,m.y+m.h),0,H);Object.assign(o,{x:x0,y:y0,w:x1-x0,h:y1-y0})}
+    else if(m.type==='lasso'){o.pts=m.pts.map(([x,y])=>[clamp(+x,0,W),clamp(+y,0,H)])}
+    else throw new Error('unknown marker type '+m.type);
+    return o;
+  }
+  function add(m){const before=clone(markers);const o=norm(m);markers.push(o);commit(before);return clone(o)}
+  function update(id,patch){const m=get(id);if(!m)return null;const before=clone(markers);const o=norm({...m,...patch,id:m.id,type:m.type});markers[markers.indexOf(m)]=o;if(same(before,markers))return clone(o);commit(before);return clone(o)}
+  function remove(id){const i=markers.findIndex(m=>m.id===id);if(i<0)return false;const before=clone(markers);markers.splice(i,1);if(sel===id)sel=null;commit(before);return true}
+  function cancelOp(){if(op&&op.before){markers=op.before}op=null;ptrs.clear();draft.setAttribute('d','')}
+
+  function draw(){
+    const s=k();gM.textContent='';gH.textContent='';
+    markers.forEach((m,i)=>{
+      const g=mk('g',{'data-id':m.id,class:'mk'+(m.id===sel?' on':'')},gM),c=colOf(m);
+      const st=MAT?{fill:c,'fill-opacity':.05,stroke:c,'stroke-width':2.2,'stroke-dasharray':'7 4','vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}
+        :{fill:m.color,'fill-opacity':.16,stroke:m.color,'stroke-width':2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'};
+      const under={fill:'none',stroke:INK,'stroke-opacity':.5,'stroke-width':4,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','pointer-events':'none'};
+      let bx,by;
+      if(m.type==='pin'){mk('circle',{cx:m.x,cy:m.y,r:m.r,...st},g);if(MAT)mk('circle',{cx:m.x,cy:m.y,r:m.r,...under},g);mk('circle',{cx:m.x,cy:m.y,r:2.5*s,fill:MAT?INK:m.color},g);bx=m.x-m.r*.7071;by=m.y-m.r*.7071}
+      else if(m.type==='rect'){mk('rect',{x:m.x,y:m.y,width:m.w,height:m.h,...st},g);if(MAT)mk('rect',{x:m.x,y:m.y,width:m.w,height:m.h,...under},g);bx=m.x;by=m.y}
+      else{mk('path',{d:pathD(m.pts,true),...st},g);if(MAT)mk('path',{d:pathD(m.pts,true),...under},g);const t=m.pts.reduce((a,b)=>b[1]<a[1]?b:a);bx=t[0];by=t[1]}
+      if(MAT)g.insertBefore(g.children[1],g.children[0]); /* dark under-stroke below the dashed color */
+      const R=11*s;bx=clamp(bx,R,W-R);by=clamp(by,R,H-R);
+      if(MAT)mk('rect',{x:bx-R,y:by-R,width:2*R,height:2*R,rx:2*s,fill:INK,stroke:c,'stroke-width':2.5,'vector-effect':'non-scaling-stroke'},g);
+      else mk('circle',{cx:bx,cy:by,r:R,fill:m.color,stroke:'#fff','stroke-width':1.5,'vector-effect':'non-scaling-stroke'},g);
+      mk('text',{x:bx,y:by,'font-size':12*s,'text-anchor':'middle','dominant-baseline':'central',fill:'#fff'},g).textContent=labelOf(m,i);
+    });
+    const m=tool&&get(sel),hr=6*s;
+    if(m&&m.type==='pin')mk('circle',{class:'mk-h','data-h':'r',cx:clamp(m.x+m.r,0,W),cy:m.y,r:hr},gH);
+    if(m&&m.type==='rect')[['nw',m.x,m.y],['ne',m.x+m.w,m.y],['sw',m.x,m.y+m.h],['se',m.x+m.w,m.y+m.h]].forEach(([h,x,y])=>mk('circle',{class:'mk-h','data-h':h,cx:x,cy:y,r:hr},gH));
+    if(op&&op.kind==='rect'){const a=op.start,b=op.cur;draft.setAttribute('d',pathD([[a.x,a.y],[b.x,a.y],[b.x,b.y],[a.x,b.y]],true))}
+    else if(op&&op.kind==='lasso')draft.setAttribute('d',pathD(op.pts,false));
+    else draft.setAttribute('d','');
+    if(pal){pal.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tool));
+      pal.querySelector('[data-a=undo]').disabled=!undoS.length;pal.querySelector('[data-a=redo]').disabled=!redoS.length;pal.querySelector('[data-a=del]').disabled=!sel;
+      count.textContent=markers.length||'';const p=get(sel);if(p&&p.type==='pin'&&!sliderBefore)slider.value=+(p.r/maxS()*100).toFixed(1)}
+    if(sel!==lastSel){lastSel=sel;if(opts.onSelect)try{opts.onSelect(sel)}catch(e){console.error(e)}}
+  }
+  const dist=()=>{const [a,b]=[...ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+
+  svg.addEventListener('pointerdown',e=>{
+    if(!tool)return;e.preventDefault();e.stopPropagation();
+    try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    ptrs.set(e.pointerId,pos(e));
+    if(ptrs.size===2){const m=get(sel);
+      if(m&&m.type==='pin'){const before=op?op.before:clone(markers);if(op&&op.created){/* keep the new pin */}else if(op&&op.orig){Object.assign(m,op.orig)}
+        op={kind:'pinch',before,r0:m.r,d0:dist()};}
+      else if(op&&op.kind!=='move'&&op.kind!=='resize'){op=null}
+      draw();return}
+    if(ptrs.size>2)return;
+    const p=pos(e),t=e.target,before=clone(markers);
+    if(t.dataset&&t.dataset.h){op={kind:'resize',h:t.dataset.h,id:sel,before,orig:clone(get(sel))};return}
+    const hit=t.closest&&t.closest('[data-id]');
+    if(hit){sel=hit.dataset.id;op={kind:'move',id:sel,before,start:p,orig:clone(get(sel))};draw();return}
+    sel=null;const c=clampP(p);
+    if(tool==='pin'){const o=norm({type:'pin',x:c.x,y:c.y,r:radAbs()});markers.push(o);sel=o.id;op={kind:'move',id:o.id,before,start:p,orig:clone(o),created:true}}
+    else if(tool==='rect')op={kind:'rect',before,start:c,cur:c};
+    else if(tool==='lasso')op={kind:'lasso',before,pts:[[c.x,c.y]]};
+    draw();
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!ptrs.has(e.pointerId)||!op)return;const p=pos(e);ptrs.set(e.pointerId,p);
+    if(op.kind==='pinch'){if(ptrs.size<2)return;const m=get(sel);if(m)m.r=clamp(op.r0*dist()/op.d0,minR(),maxR());draw();return}
+    if(ptrs.size>1)return;
+    const m=op.id&&get(op.id),o=op.orig;
+    if(op.kind==='move'&&m){const dx=p.x-op.start.x,dy=p.y-op.start.y;
+      if(m.type==='pin'){m.x=clamp(o.x+dx,0,W);m.y=clamp(o.y+dy,0,H)}
+      else if(m.type==='rect'){m.x=clamp(o.x+dx,0,W-o.w);m.y=clamp(o.y+dy,0,H-o.h)}
+      else{const b=bbox(o.pts),ddx=clamp(dx,-b.x0,W-b.x1),ddy=clamp(dy,-b.y0,H-b.y1);m.pts=o.pts.map(([x,y])=>[x+ddx,y+ddy])}}
+    else if(op.kind==='resize'&&m){const c=clampP(p);
+      if(m.type==='pin')m.r=clamp(Math.hypot(c.x-m.x,c.y-m.y),minR(),maxR());
+      else{const fx=op.h.includes('w')?o.x+o.w:o.x,fy=op.h.includes('n')?o.y+o.h:o.y;m.x=Math.min(fx,c.x);m.y=Math.min(fy,c.y);m.w=Math.abs(c.x-fx);m.h=Math.abs(c.y-fy)}}
+    else if(op.kind==='rect')op.cur=clampP(p);
+    else if(op.kind==='lasso'){const c=clampP(p),l=op.pts[op.pts.length-1];if(Math.hypot(c.x-l[0],c.y-l[1])>=3*k()&&op.pts.length<600)op.pts.push([c.x,c.y])}
+    draw();
+  });
+  function up(e){
+    if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+    if(!op)return;
+    if(op.kind==='pinch'&&ptrs.size)return;
+    if(op.kind==='rect'){const a=op.start,b=op.cur,s=k();if(Math.abs(b.x-a.x)>6*s&&Math.abs(b.y-a.y)>6*s){const o=norm({type:'rect',x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y});markers.push(o);sel=o.id}}
+    else if(op.kind==='lasso'){const b=bbox(op.pts),s=k();if(op.pts.length>=3&&b.x1-b.x0>6*s&&b.y1-b.y0>6*s){const o=norm({type:'lasso',pts:op.pts});markers.push(o);sel=o.id}}
+    else if(op.kind==='move'||op.kind==='resize'){const m=get(op.id);if(m&&m.type==='rect'&&(m.w<2||m.h<2))Object.assign(m,op.orig)}
+    const before=op.before;op=null;
+    if(!same(before,markers))commit(before);else draw();
+  }
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{const m=tool&&get(sel);if(!m||m.type!=='pin')return;e.preventDefault();
+    const before=clone(markers);m.r=clamp(m.r*Math.pow(1.0015,-e.deltaY),minR(),maxR());commit(before)},{passive:false});
+  const onKey=e=>{
+    if(!tool||!host.isConnected||!host.offsetParent)return;
+    const tg=e.target;if(tg&&(tg.tagName==='INPUT'&&tg.type!=='range'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
+    const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
+    if(mod&&key==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+    else if(mod&&key==='y'){e.preventDefault();redo()}
+    else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();remove(sel)}
+    else if(e.key==='Escape'){if(op){cancelOp();draw()}else if(sel){sel=null;draw()}}
+  };
+  document.addEventListener('keydown',onKey);
+  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>draw()):null;if(ro)ro.observe(svg);
+
+  /* draw markers onto a 2D context that spans the whole image (export with numbered colored rings) */
+  function drawTo(ctx,cw=ctx.canvas.width,ch=ctx.canvas.height){
+    const sx=cw/W,sy=ch/H,u=Math.max(cw,ch),lw=Math.max(2,u*.0028),R=Math.max(10,u*.014);
+    ctx.save();ctx.beginPath();ctx.rect(0,0,cw,ch);ctx.clip();ctx.lineJoin='round';
+    markers.forEach((m,i)=>{
+      ctx.beginPath();let bx,by;
+      if(m.type==='pin'){ctx.ellipse(m.x*sx,m.y*sy,m.r*sx,m.r*sy,0,0,Math.PI*2);bx=(m.x-m.r*.7071)*sx;by=(m.y-m.r*.7071)*sy}
+      else if(m.type==='rect'){ctx.rect(m.x*sx,m.y*sy,m.w*sx,m.h*sy);bx=m.x*sx;by=m.y*sy}
+      else{m.pts.forEach(([x,y],j)=>j?ctx.lineTo(x*sx,y*sy):ctx.moveTo(x*sx,y*sy));ctx.closePath();const t=m.pts.reduce((a,b)=>b[1]<a[1]?b:a);bx=t[0]*sx;by=t[1]*sy}
+      const c=colOf(m);
+      if(MAT){ctx.globalAlpha=.06;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;
+        ctx.lineWidth=lw*2;ctx.strokeStyle='rgba(28,27,25,.5)';ctx.stroke();ctx.setLineDash([lw*3.2,lw*1.8]);ctx.lineWidth=lw*1.1;ctx.strokeStyle=c;ctx.stroke();ctx.setLineDash([])}
+      else{ctx.globalAlpha=.16;ctx.fillStyle=m.color;ctx.fill();ctx.globalAlpha=1;
+        ctx.lineWidth=lw*2.2;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();ctx.lineWidth=lw;ctx.strokeStyle=m.color;ctx.stroke()}
+      if(MAT&&m.type==='pin'){ctx.beginPath();ctx.arc(m.x*sx,m.y*sy,Math.max(2,lw*1.2),0,Math.PI*2);ctx.fillStyle=INK;ctx.fill()}
+      bx=clamp(bx,R,cw-R);by=clamp(by,R,ch-R);
+      ctx.beginPath();if(MAT){const q=R*.18;if(ctx.roundRect)ctx.roundRect(bx-R,by-R,2*R,2*R,q);else ctx.rect(bx-R,by-R,2*R,2*R);ctx.fillStyle=INK;ctx.fill();ctx.lineWidth=Math.max(2,lw);ctx.strokeStyle=c;ctx.stroke()}
+      else{ctx.arc(bx,by,R,0,Math.PI*2);ctx.fillStyle=m.color;ctx.fill();ctx.lineWidth=Math.max(1.5,lw*.7);ctx.strokeStyle='#fff';ctx.stroke()}
+      const lb=labelOf(m,i);ctx.fillStyle='#fff';ctx.font=`600 ${Math.round(R*(lb.length>2?.8:1.1))}px 'IBM Plex Mono',ui-monospace,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lb,bx,by+R*.05);
+    });
+    ctx.restore();
+  }
+  function shapePath(ctx,m,sx,sy){ctx.beginPath();
+    if(m.type==='pin')ctx.ellipse(m.x*sx,m.y*sy,m.r*sx,m.r*sy,0,0,Math.PI*2);
+    else if(m.type==='rect')ctx.rect(m.x*sx,m.y*sy,m.w*sx,m.h*sy);
+    else{m.pts.forEach(([x,y],j)=>j?ctx.lineTo(x*sx,y*sy):ctx.moveTo(x*sx,y*sy));ctx.closePath()}}
+
+  const api={
+    el:svg,palette:pal,
+    get tool(){return tool},get selected(){return sel},get size(){return{width:W,height:H}},
+    get canUndo(){return undoS.length>0},get canRedo(){return redoS.length>0},
+    setTool(t){if(t&&!['select','pin','rect','lasso'].includes(t))throw new Error('unknown tool '+t);if(op)cancelOp();tool=t||null;
+      svg.setAttribute('class',baseCls+(tool?' active t-'+tool:''));if(pal)pal.hidden=!tool;if(!tool)sel=null;draw()},
+    /* new image size; existing markers are scaled to keep their relative position */
+    setSize(w,h){w=+w;h=+h;if(!(w>0&&h>0))return;const sx=w/W,sy=h/H,sr=Math.sqrt(sx*sy);
+      const sc=m=>m.type==='pin'?{...m,x:m.x*sx,y:m.y*sy,r:m.r*sr}:m.type==='rect'?{...m,x:m.x*sx,y:m.y*sy,w:m.w*sx,h:m.h*sy}:{...m,pts:m.pts.map(([x,y])=>[x*sx,y*sy])};
+      if(sx!==1||sy!==1){markers=markers.map(sc);undoS.forEach((s,i)=>undoS[i]=s.map(sc));redoS.forEach((s,i)=>redoS[i]=s.map(sc))}
+      W=w;H=h;setViewBox();draw()},
+    getMarkers(){return markers.map((m,i)=>({...clone(m),n:i+1}))},
+    setMarkers(arr,{history=false}={}){const before=clone(markers);cancelOp();markers=(arr||[]).map(m=>{const{n,...r}=m;return norm(r)});sel=null;
+      if(history&&!same(before,markers))commit(before);else{undoS.length=redoS.length=0;changed()}},
+    add,update,remove,
+    clear(){if(!markers.length)return;const before=clone(markers);markers=[];sel=null;commit(before)},
+    select(id){sel=id&&get(id)?id:null;draw()},
+    undo,redo,
+    setRadius(pct){radiusPct=clamp(+pct,1,25);if(slider)slider.value=radiusPct;const m=get(sel);if(m&&m.type==='pin')update(m.id,{r:radAbs()})},
+    drawTo,
+    /* source image + markers, at the source's resolution */
+    exportCanvas(src){const c=document.createElement('canvas');c.width=src?src.width:W;c.height=src?src.height:H;const g=c.getContext('2d');if(src)g.drawImage(src,0,0,c.width,c.height);drawTo(g);return c},
+    /* white-on-black mask of the marked areas (all, or only the given ids) */
+    maskCanvas(ids,w=W,h=H){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';
+      markers.filter(m=>!ids||ids.includes(m.id)).forEach(m=>{shapePath(g,m,w/W,h/H);g.fill()});return c},
+    redraw:draw,
+    destroy(){document.removeEventListener('keydown',onKey);if(ro)ro.disconnect();svg.remove();if(pal)pal.remove()}
+  };
+  draw();
+  return api;
+}
+window.createMarkerLayer=createMarkerLayer;
+})();
+</script>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('renderr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('renderr.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- presets ---------- */
+const LIGHTS=[
+ {id:'daylight',tr:'Doğal gün ışığı',en:'soft natural daylight from the windows, balanced exposure, neutral-warm white balance (about 4500K), no yellow or orange cast'}
+];
+const S={mode:'render',space:'interior',light:'daylight',guide:true,useRef:true,
+  base:null, ref:null, results:[], cur:-1, engine:store.get('engine','bridge'), split:.5,
+  project:null, view:null};
+const DB=window.RenderrDB;
+const SETTING_KEYS=['space','guide','useRef'];
+
+/* ---------- UI builders ---------- */
+function seg(id,key){$$('#'+id+' button').forEach(b=>b.onclick=()=>{S[key]=b.dataset.v;$$('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));update();if(key==='engine'){store.set('engine',S.engine);engineUI()}else saveViewSettings()})}
+function syncControls(){$('#guideChk').checked=S.guide!==false;$('#useRefChk').checked=S.useRef!==false;$$('#space button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.space))}
+[['guideChk','guide'],['useRefChk','useRef']].forEach(([id,k])=>$('#'+id).onchange=e=>{S[k]=e.target.checked;update();saveViewSettings()});
+['space','engine'].forEach(k=>seg(k,k));
+$('#notes').addEventListener('input',()=>{update();saveViewSettings()});
+
+/* ---------- images ---------- */
+const MAXS=1600;
+function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+function toCanvas(img,max=MAXS){const r=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));const c=document.createElement('canvas');c.width=Math.round((img.naturalWidth||img.width)*r);c.height=Math.round((img.naturalHeight||img.height)*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+function imgFileToCanvas(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f);loadImage(u).then(i=>{res(toCanvas(i));URL.revokeObjectURL(u)}).catch(rej)})}
+/* images resolve to a canvas; PDFs go through the page picker and resolve to a canvas, or null if cancelled / unreadable */
+function fileToCanvas(f,max){return isPdf(f)?pdfToCanvas(f,max||MAXS):imgFileToCanvas(f)}
+const isPdf=f=>!!f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''));
+const isImgOrPdf=f=>!!f&&((f.type||'').startsWith('image/')||isPdf(f));
+
+/* PDF input: pdf.js 3.11.174 is loaded only when a PDF is first chosen; pages are rasterized locally.
+   Bundled copy in vendor/ first (works offline and from file://), pinned cdnjs as fallback.
+   The worker script is loaded on the page too, so pdf.js runs without a Web Worker (file:// blocks those). */
+const PDFJS_SRC=['vendor/pdfjs-3.11.174/','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/'];
+let pdfjsP=null;
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error(src))};document.head.appendChild(sc)})}
+function loadPdfjs(){return pdfjsP||(pdfjsP=(async()=>{
+  for(const base of PDFJS_SRC){try{
+    if(!window.pdfjsLib)await loadScript(base+'pdf.min.js');
+    if(!window.pdfjsWorker)await loadScript(base+'pdf.worker.min.js');
+    const L=window.pdfjsLib;if(!L||!window.pdfjsWorker)continue;L.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return L}catch(e){console.warn('pdf.js',e.message)}}
+  pdfjsP=null;throw new Error('pdf.js')})())}
+async function pdfPageCanvas(doc,n,max){const pg=await doc.getPage(n);const v1=pg.getViewport({scale:1});
+  const v=pg.getViewport({scale:Math.min(4,max/Math.max(v1.width,v1.height))});const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(v.width));c.height=Math.max(1,Math.round(v.height));const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:v}).promise;pg.cleanup();return c}
+function pdfSheet(cs,max){const n=cs.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),gap=16;
+  const cw=Math.max(...cs.map(c=>c.width)),ch=Math.max(...cs.map(c=>c.height));
+  const W=cols*cw+(cols+1)*gap,H=rows*ch+(rows+1)*gap,r=Math.min(1,max/Math.max(W,H));
+  const o=document.createElement('canvas');o.width=Math.round(W*r);o.height=Math.round(H*r);const g=o.getContext('2d');
+  g.fillStyle='#F3EFE6';g.fillRect(0,0,o.width,o.height);
+  cs.forEach((c,i)=>{const x=gap+(i%cols)*(cw+gap)+(cw-c.width)/2,y=gap+Math.floor(i/cols)*(ch+gap)+(ch-c.height)/2;g.drawImage(c,x*r,y*r,c.width*r,c.height*r)});return o}
+async function pdfToCanvas(f,max){let doc=null,stage='lib';
+  try{toast('PDF okunuyor…');const L=await loadPdfjs();stage='doc';doc=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    const pages=doc.numPages>1?await pickPdfPages(doc,f.name):[1];if(!pages||!pages.length)return null;
+    const each=pages.length>1?Math.max(900,Math.round(max/Math.ceil(Math.sqrt(pages.length))*1.2)):max;
+    const cs=[];for(const n of pages)cs.push(await pdfPageCanvas(doc,n,each));
+    return cs.length===1?cs[0]:pdfSheet(cs,max)}
+  catch(e){console.warn('PDF',e);toast(stage==='lib'?'PDF okuyucu yüklenemedi (internet bağlantısı gerekli).':'PDF okunamadı.');return null}
+  finally{if(doc)doc.destroy()}}
+let pdfRes=null;
+function pickPdfPages(doc,name){const N=doc.numPages,sel=new Set([1]),grid=$('#pdfGrid');grid.innerHTML='';
+  $('#pdfName').textContent=name||'PDF';
+  const ui=()=>{$('#pdfCount').textContent=sel.size+' / '+N+' sayfa seçili';$('#pdfOk').disabled=!sel.size;$('#pdfOk').textContent=sel.size>1?'Kolaj olarak kullan':'Kullan';
+    $('#pdfAll').textContent=sel.size===N?'Seçimi temizle':'Tümünü seç';grid.querySelectorAll('.pdfpg').forEach(b=>b.classList.toggle('on',sel.has(+b.dataset.p)))};
+  for(let i=1;i<=N;i++){const b=document.createElement('button');b.type='button';b.className='pdfpg';b.dataset.p=i;b.title='Sayfa '+i;
+    b.innerHTML='<span class="ck">✓</span><span class="n">S. '+String(i).padStart(2,'0')+'</span>';
+    b.onclick=()=>{sel.has(i)?sel.delete(i):sel.add(i);ui()};grid.appendChild(b)}
+  $('#pdfAll').onclick=()=>{if(sel.size===N)sel.clear();else for(let i=1;i<=N;i++)sel.add(i);ui()};
+  ui();
+  const pr=new Promise(r=>{pdfRes=ok=>r(ok?[...sel].sort((a,b)=>a-b):null)});open('#pdfDlg');
+  (async()=>{for(let i=1;i<=N&&pdfRes;i++){try{const c=await pdfPageCanvas(doc,i,240);const b=grid.querySelector('[data-p="'+i+'"]');if(b&&pdfRes)b.prepend(c)}catch(_){}}})();
+  return pr}
+function pdfDone(ok){const r=pdfRes;pdfRes=null;close('#pdfDlg');if(r)r(ok)}
+$$('[data-pdf]').forEach(b=>b.addEventListener('click',()=>pdfDone(b.dataset.pdf==='1')));
+/* Esc closes only the picker, not the dialog it was opened from */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pdfRes){e.preventDefault();e.stopImmediatePropagation();pdfDone(false)}},true);
+/* closed by outside click (or any other close): treat as cancel */
+new MutationObserver(()=>{if(pdfRes&&!$('#pdfDlg').classList.contains('on'))pdfDone(false)}).observe($('#pdfDlg'),{attributes:true,attributeFilter:['class']});
+/* shared marker layer (pin / rect / lasso); tools are wired up by the features that use it */
+const markers=createMarkerLayer($('#view'),{onChange:onMarkers,onSelect:onMarkerSelect});
+/* material markers: same layer, material style; number = position in the view material list */
+const MM_DEF='#8A7F70';
+let mmLoading=false,mmSaveT=0;S.mm=null;S.mmShow=true;
+const matMarks=createMarkerLayer($('#view'),{variant:'material',radiusPct:2.5,
+  label:m=>{const i=((S.view&&S.view.materials)||[]).indexOf(m.matId);return i<0?'?':String(i+1)},
+  colorOf:m=>{const x=S.lib.find(z=>z.id===m.matId);return x&&x.color||MM_DEF},
+  defaults:()=>({matId:S.mm&&S.mm.matId,color:MM_DEF}),
+  onChange:onMatMarks,onSelect:id=>{const m=id&&matMarks.getMarkers().find(x=>x.id===id);if(S.mm&&m&&m.matId&&m.matId!==S.mm.matId){S.mm.matId=m.matId;renderMats();mmChrome()}}});
+
+/* show a canvas as the base image (no persistence) */
+function showBase(canvas){
+  S.base=canvas; if(S.fix)fixEnd(); markers.setMarkers([]); markers.setSize(canvas.width,canvas.height);
+  $('#empty').hidden=true;$('#frame').hidden=false;$('#toolbar').hidden=false;$('#tblock').hidden=false;
+  const b=$('#baseC');b.width=canvas.width;b.height=canvas.height;b.getContext('2d').drawImage(canvas,0,0);
+  showResult(-1); fit(); loadMatMarks(); update();
+}
+function showEmpty(){S.base=null;mmEnd();matMarks.setMarkers([]);$('#empty').hidden=false;$('#frame').hidden=true;$('#toolbar').hidden=true;$('#tblock').hidden=true;showResult(-1);update()}
+/* new screenshot -> new view in the active project */
+async function newViewFromCanvas(canvas,name,label){
+  S.view=null; renderMats(); showBase(canvas); S.results=[]; renderHistory(); if(label)toast(label);
+  pendingView=createView(canvas,name).catch(e=>{persistError(e);return null});
+  return pendingView;
+}
+let pendingView=null;
+const baseName=f=>(f&&f.name?f.name.replace(/\.[^.]+$/,''):'')||null;
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const c=await fileToCanvas(f);if(c)newViewFromCanvas(c,baseName(f),'Görünüm yüklendi')};
+dnd($('#drop'),async f=>{const c=await fileToCanvas(f);if(c)newViewFromCanvas(c,baseName(f),'Görünüm yüklendi')});
+dnd($('#stage'),async f=>{ if(bridgeOpen())return; const job=!!S.job,c=await fileToCanvas(f); if(!c)return; if(job){addResult(c);return} newViewFromCanvas(c,baseName(f),'Görünüm yüklendi')});
+function dnd(el,cb){el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});el.addEventListener('dragleave',()=>el.classList.remove('over'));el.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();el.classList.remove('over');const f=[...e.dataTransfer.files].find(isImgOrPdf);if(f)cb(f)})}
+document.addEventListener('paste',async e=>{const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));if(!it)return;const f=it.getAsFile();e.preventDefault();
+  if(bridgeOpen()||S.awaitingResult){addResult(await fileToCanvas(f));}else{newViewFromCanvas(await fileToCanvas(f),null,'Yapıştırıldı')}});
+$('#refBtn').onclick=()=>$('#refFile').click();
+$('#refFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const c=await fileToCanvas(f,1200);if(!c)return;S.ref=c;refThumbUI();update();setViewRef(S.ref).catch(persistError)};
+
+/* sample scene: a flat SketchUp-like interior */
+function sample(){
+  const W=1500,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const vx=760,vy=470, bx0=420,by0=250,bx1=1100,by1=700;
+  const P=(a)=>{g.beginPath();g.moveTo(...a[0]);a.slice(1).forEach(p=>g.lineTo(...p));g.closePath()};
+  const st=(f)=>{g.fillStyle=f;g.fill();g.lineWidth=2;g.strokeStyle='#222';g.stroke()};
+  P([[0,0],[W,0],[bx1,by0],[bx0,by0]]);st('#ECEBE7');           // ceiling
+  P([[0,H],[W,H],[bx1,by1],[bx0,by1]]);st('#C9B8A0');           // floor
+  P([[0,0],[bx0,by0],[bx0,by1],[0,H]]);st('#E2E0DA');           // left wall
+  P([[W,0],[bx1,by0],[bx1,by1],[W,H]]);st('#DCDAD3');           // right wall
+  P([[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]]);st('#E9E7E1');   // back wall
+  // window back wall
+  P([[560,300],[960,300],[960,600],[560,600]]);st('#BFD4E3'); g.beginPath();g.moveTo(760,300);g.lineTo(760,600);g.moveTo(560,450);g.lineTo(960,450);g.stroke();
+  // floor boards
+  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(vx+i*28,by1);g.lineTo(vx+i*130,H);g.stroke()}
+  // rug
+  P([[520,760],[1010,760],[1130,900],[400,900]]);st('#B9AE9C');
+  // sofa
+  P([[300,640],[700,640],[700,700],[300,700]]);st('#8E9488');P([[280,700],[720,700],[720,800],[280,800]]);st('#7F857A');P([[240,620],[300,620],[300,820],[240,820]]);st('#7A8075');P([[700,620],[760,620],[760,820],[700,820]]);st('#7A8075');
+  // coffee table
+  P([[820,780],[1060,780],[1090,820],[790,820]]);st('#6B4E37');P([[790,820],[1090,820],[1090,836],[790,836]]);st('#5A412E');
+  // armchair right
+  P([[1180,640],[1340,620],[1350,800],[1190,820]]);st('#C7B79F');
+  // pendant
+  g.beginPath();g.moveTo(760,0);g.lineTo(760,180);g.strokeStyle='#222';g.lineWidth=2;g.stroke();P([[720,180],[800,180],[780,215],[740,215]]);st('#2A2A2A');
+  // plant
+  P([[1080,640],[1120,640],[1114,700],[1086,700]]);st('#A4683E');g.beginPath();g.arc(1100,600,48,0,7);st('#5E7F55');
+  // art on left wall
+  P([[130,300],[300,325],[300,520],[130,545]]);st('#D8CBB4');
+  return c;
+}
+$('#sampleBtn').onclick=$('#sampleBtn2').onclick=()=>newViewFromCanvas(sample(),'Örnek sahne','Örnek sahne yüklendi');
+
+/* ---------- view: fit, compare, mask ---------- */
+function fit(){if(!S.base)return;const fr=$('#frame').getBoundingClientRect();const ar=S.base.width/S.base.height;let w=fr.width,h=w/ar;if(h>fr.height){h=fr.height;w=h*ar}const v=$('#view');v.style.width=w+'px';v.style.height=h+'px';$('#resC').style.width=w+'px';$('#resC').style.height=h+'px';placeSplit()}
+addEventListener('resize',fit);
+function placeSplit(){const v=$('#view');const w=v.clientWidth;$('#after').style.clipPath=`inset(0 0 0 ${S.split*100}%)`;$('#handle').style.left=(S.split*w)+'px'}
+function showResult(i){
+  if(S.fix&&!S.fix.cleanup){if(!(i>=0&&S.results[i]))fixEnd();else S.fix.sourceId=S.results[i].id}
+  S.cur=i; const has=i>=0&&S.results[i];
+  $('#after').hidden=$('#handle').hidden=$('#bL').hidden=$('#bR').hidden=!has; $('#useAsBase').hidden=$('#saveBtn').hidden=!has;
+  if(has){const res=S.results[i];
+    if(!res.canvas){ensureCanvas(res).then(()=>{if(S.cur===i&&res.canvas)showResult(i)}).catch(e=>toast('Render yüklenemedi'));}
+    else{const r=res.canvas,rc=$('#resC');rc.width=r.width;rc.height=r.height;rc.getContext('2d').drawImage(r,0,0)}}
+  $$('.thumb').forEach(t=>t.classList.toggle('on',!!has&&t.dataset.id===S.results[i].id)); placeSplit(); tblock(has?S.results[i]:null);
+  drawBefore(has?S.results[i]:null); fixChrome();
+}
+/* "before" side of the split: the render's source (parent render, or the base it was made from) */
+let beforeSeq=0;
+async function drawBefore(res){
+  const seq=++beforeSeq,b=$('#baseC');let src=S.base,lbl='Model';
+  if(res){const p=res.parentRenderId&&S.results.find(r=>r.id===res.parentRenderId);
+    if(p){src=await ensureCanvas(p).catch(()=>null)||S.base;lbl='v'+versionOf(p)}
+    else if(!res.parentRenderId||res.parentRenderId!==(S.view&&S.view.baseRenderId)){const o=S.view&&S.view.origImageId&&await origCanvas();if(o)src=o}}
+  if(seq!==beforeSeq||!src)return;
+  b.width=src.width;b.height=src.height;b.getContext('2d').drawImage(src,0,0);$('#bL').textContent=lbl;
+}
+let origCache=null;
+async function origCanvas(){const id=S.view.origImageId;if(origCache&&origCache.id===id)return origCache.c;const c=await DB.loadImage(id).catch(()=>null);origCache={id,c};return c}
+(()=>{let drag=false;const h=$('#handle'),v=$('#view');
+ const mv=e=>{if(!drag)return;const r=v.getBoundingClientRect();S.split=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));placeSplit()};
+ h.addEventListener('pointerdown',e=>{drag=true;h.setPointerCapture(e.pointerId)});h.addEventListener('pointermove',mv);h.addEventListener('pointerup',()=>drag=false);
+ v.addEventListener('pointerdown',e=>{if(S.cur>=0&&e.target!==h){drag=true;mv(e);v.setPointerCapture(e.pointerId)}});v.addEventListener('pointermove',mv);v.addEventListener('pointerup',()=>drag=false);
+})();
+/* ---------- prompt builder ---------- */
+const keep='Keep the exact camera position, focal length, perspective, geometry, proportions, wall/window/door openings and furniture layout. Do not add, remove, move or resize any architectural element or furniture.';
+function aspectLine(){return 'Keep the original aspect ratio.'}
+/* extra images sent after Image 1: material guide (collage on the model), moodboard */
+function extraImages(){if(S.fix)return [];const a=[];
+  if(S.guide!==false&&viewMats().length)a.push('guide');
+  if(S.useRef!==false&&S.ref)a.push('mood');return a}
+async function extraCanvas(k){return k==='guide'?collageCanvas({base:true}):S.ref}
+function buildPrompt(){
+  if(S.fix)return fixPrompt();
+  const L=LIGHTS[0],notes=$('#notes').value.trim(),sp=S.space==='interior'?'interior':'exterior';
+  const ex=extraImages(),no=k=>ex.indexOf(k)+2,has=k=>ex.includes(k);
+  const intro={guide:()=>`Image ${no('guide')} is only a material guide: the same view with numbered markers and a numbered material sheet. Use it only to see which material goes where.`,
+    mood:()=>`Image ${no('mood')} is the project moodboard: take only the mood, color palette and material character from it.`};
+  return [
+  ex.length?'Image 1 is the 3D model screenshot and the exact geometric base. '+ex.map(k=>intro[k]()).join(' '):'',
+  `Turn this 3D model screenshot${ex.length?' (Image 1)':' (a SketchUp section / scene view)'} into a photorealistic architectural ${sp} visualization.`,
+  ex.length?'Output only the finished photograph of Image 1: same framing, same aspect ratio, same crop. Do not show any part of the other images (no markers, numbers, swatches, sheets or moodboard tiles).':'',
+  keep,
+  'Keep doors, pivot panels and openings exactly as open or closed as modeled. Do not turn flat doors or flat cabinet fronts into drawers or glass doors. Do not add plants, art, people, decor or light fixtures that are not in the model or the material list.',
+  'Replace flat CAD colors with realistic physically based materials (wood grain, fabric weave, stone, plaster, glass, metal) that match the existing colors and intent.',
+  `Lighting: ${L.en}.`,
+  has('mood')?`Do not copy any objects, furniture or layout from the moodboard (Image ${no('mood')}).`:'',
+  materialsLine(), viewMats().length?'Surfaces without a numbered material (for example furniture, fixtures and decor models) keep exactly the color, pattern and material character shown in Image 1; only make them photorealistic.'+(has('mood')?' The moodboard must not recolor them.':''):'',
+  has('guide')?`The material numbers match the numbered markers and the material sheet in Image ${no('guide')}.`:'',
+  notes?`${viewMats().length?'Additional details':'Materials and details'}: ${notes}.`:'',
+  'Style: high-end architectural photography, natural color, realistic global illumination, contact shadows and reflections, sharp detail, no people, no text, no watermark.',
+  'Balanced exposure, no blown highlights, no yellow or orange color cast.',
+  aspectLine()].filter(Boolean).join('\n');
+}
+function inputImage(){ // image to send: the model view, or the marked render while fixing
+  if(S.fix){const src=fixSource();return S.fix.cleanup?src.canvas:markers.exportCanvas(src.canvas)}
+  return S.base}
+function update(){
+  $('#promptOut').textContent=buildPrompt();
+  $('#guideRow').hidden=!viewMats().length;
+  if(S.fix&&!S.fix.cleanup){fixUpdate();return}
+  let ok=!!S.base,why='';if(!S.base)why='Önce bir görünüm yükle.';
+  else why=S.engine==='api'?'API ile doğrudan render alınır (ücretli).':'Ücretsiz: ChatGPT ya da Gemini uygulaması üzerinden.';
+  if(S.job){ok=false;why="Sonuç bekleniyor: ChatGPT'deki render'ı buraya yapıştır ya da klasöre kaydet."}
+  $('#go').disabled=!ok;$('#goHint').textContent=why;
+}
+function goLabel(){return S.engine==='api'?'Render al':"ChatGPT'de render al"}
+function engineUI(){if(!(S.fix&&!S.fix.cleanup))$('#go').textContent=goLabel();$('#engineLabel').textContent=S.engine==='api'?'API · Gemini':'Ücretsiz · ChatGPT / Gemini';$('#enginePill').classList.toggle('api',S.engine==='api');$('#apiFields').hidden=S.engine!=='api';$('#bridgeInfo').hidden=S.engine==='api';$$('#engine button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.engine));update()}
+$('#apiKey').value=store.get('key','');$('#apiKey').oninput=e=>store.set('key',e.target.value.trim());
+$('#model').value=store.get('model','gemini-3.1-flash-image');$('#model').onchange=e=>store.set('model',e.target.value);
+
+/* ---------- clipboard / download ---------- */
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Prompt kopyalandı');return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'Prompt kopyalandı':'Kopyalanamadı. Prompt alanından elle seç.');return ok}}
+function blobOf(c,type='image/png',q){return new Promise(r=>c.toBlob(r,type,q))}
+async function copyImage(c){try{const b=await blobOf(c);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Görsel panoya kopyalandı');return true}catch(e){toast('Panoya kopyalanamadı, indiriliyor…');download(c,'renderr-girdi.png');return false}}
+async function download(c,name){const b=await blobOf(c,'image/png');
+  try{ if(window.claude&&window.claude.use){const d=await window.claude.use('downloads'); if(d){await d.save({filename:name,data:b});return}} }catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+$('#copyPrompt').onclick=$('#copyPrompt2').onclick=async()=>{if(await copyText(buildPrompt()))$('#st3').classList.add('done')};
+$('#copyImg').onclick=async()=>{await copyImage(inputImage());$('#st1').classList.add('done')};
+$('#dlImg').onclick=()=>{download(inputImage(),'renderr-girdi.png');$('#st1').classList.add('done')};
+$('#saveBtn').onclick=async()=>{const r=S.results[S.cur];if(r&&await ensureCanvas(r))download(r.canvas,`renderr-${r.mode}-${Date.now()}.png`)};
+$('#useAsBase').onclick=()=>{const r=S.results[S.cur];if(r)setAsBase(r.id)};
+async function setAsBase(id){const r=S.results.find(x=>x.id===id);if(!r||!await ensureCanvas(r))return;showBase(r.canvas);toast('Render yeni temel oldu');
+  try{await replaceViewBase(r.canvas,r.id)}catch(e){persistError(e)}renderHistory()}
+
+/* ---------- results ---------- */
+function addResult(canvas,meta){
+  const L=LIGHTS[0];
+  const F=S.fix,fixMarks=F&&!F.cleanup?markers.getMarkers():null;
+  const label=F?(F.cleanup?'İşaret temizliği':'Düzeltme · '+fixMarks.length+' işaret'):'Render · '+L.tr;
+  // keep result at base's resolution for clean compare
+  const c=document.createElement('canvas');c.width=S.base.width;c.height=S.base.height;c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);
+  const res={id:DB.uid(),canvas:c,thumbUrl:c.toDataURL('image/jpeg',.7),mode:F?(F.cleanup?'cleanup':'fix'):'render',label,light:L.tr,
+    engine:meta||(S.engine==='api'?'API':S.job?'ChatGPT app':'Gemini app'),source:meta?'api':'bridge',prompt:buildPrompt(),settings:settingsSnapshot(),
+    parentRenderId:F?F.sourceId:(S.view&&S.view.baseRenderId||null),favorite:false,date:new Date()};
+  if(res.mode==='render'){const ms=viewMats();if(ms.length)res.materials=ms.map((m,i)=>({n:i+1,id:m.id,name:m.name,text:matText(m),category:m.category,color:m.color||null}))}
+  if(fixMarks)res.fixes=fixMarks.map(m=>({n:m.n,type:m.type,color:m.color,note:(S.fixNotes[m.id]||'').trim(),shape:m.type==='pin'?{x:m.x,y:m.y,r:m.r}:m.type==='rect'?{x:m.x,y:m.y,w:m.w,h:m.h}:{pts:m.pts}}));
+  if(F)fixEnd();
+  if(S.job)jobEnd();
+  S.results.push(res); S.favOnly=false; renderHistory(); const t=$(`#history .thumb[data-id="${res.id}"]`);
+  S.awaitingResult=false; close('#bridge'); S.split=.5; showResult(S.results.length-1); toast('Render arşive eklendi'); t&&t.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
+  saveRender(res).catch(persistError);
+  queueAfterResult(res);
+}
+/* archive strip: renders grouped into correction chains (root -> v2 -> v3), favorites, base marker */
+function versionOf(r){let n=1,p=r,seen=new Set();while(p&&p.parentRenderId&&!seen.has(p.id)){seen.add(p.id);p=S.results.find(x=>x.id===p.parentRenderId);if(p)n++}return n}
+function chains(){
+  const ids=new Set(S.results.map(r=>r.id)),kids={};
+  S.results.forEach(r=>{if(r.parentRenderId&&ids.has(r.parentRenderId))(kids[r.parentRenderId]=kids[r.parentRenderId]||[]).push(r)});
+  const out=[];S.results.filter(r=>!r.parentRenderId||!ids.has(r.parentRenderId)).forEach(root=>{const c=[];(function walk(r){c.push(r);(kids[r.id]||[]).forEach(walk)})(root);out.push(c)});
+  return out;
+}
+function thumbEl(res){
+  const t=document.createElement('div');t.className='thumb'+(S.view&&S.view.baseRenderId===res.id?' isbase':'');t.dataset.id=res.id;t.tabIndex=0;
+  t.style.backgroundImage=`url(${res.thumbUrl})`;t.title=res.label+' · '+res.date.toLocaleString('tr-TR')+(res.fixes?'\n'+res.fixes.map(f=>f.n+'. '+f.note).join('\n'):'');
+  const v=versionOf(res);if(v>1){const b=document.createElement('div');b.className='ver';b.textContent='v'+v;t.appendChild(b)}
+  if(res.favorite){const st=document.createElement('div');st.className='star';st.textContent='★︎';t.appendChild(st)}
+  const ta=document.createElement('div');ta.className='ta';
+  const fv=ib(res.favorite?'★︎':'☆︎',res.favorite?'Favoriden çıkar':'Favori',()=>toggleFavorite(res.id),'fav'+(res.favorite?' on':''));
+  ta.append(fv,ib('⌂︎','Temel yap',()=>setAsBase(res.id)),ib('×','Sil',()=>askDeleteRender(res.id),'del'));t.appendChild(ta);
+  const s=document.createElement('span');s.textContent=res.label;t.appendChild(s);
+  t.onclick=()=>showResult(S.results.indexOf(res));t.onkeydown=e=>{if(e.key==='Enter'&&e.target===t)t.onclick()};
+  if(S.cur>=0&&S.results[S.cur]===res)t.classList.add('on');
+  return t;
+}
+function renderHistory(){
+  const h=$('#history');h.querySelectorAll('.chain,.thumb').forEach(t=>t.remove());
+  const anyFav=S.results.some(r=>r.favorite);if(!anyFav)S.favOnly=false;
+  const fb=$('#favOnly');fb.hidden=!anyFav;fb.textContent=S.favOnly?'★︎':'☆︎';fb.classList.toggle('on',!!S.favOnly);fb.setAttribute('aria-pressed',!!S.favOnly);
+  $('#histEmpty').hidden=S.results.length>0;
+  if(S.favOnly){S.results.filter(r=>r.favorite).forEach(r=>{const c=document.createElement('div');c.className='chain';c.appendChild(thumbEl(r));h.appendChild(c)});return}
+  chains().forEach(list=>{const c=document.createElement('div');c.className='chain'+(list.length>1?' multi':'');
+    list.forEach((r,k)=>{if(k){const l=document.createElement('div');l.className='lk';c.appendChild(l)}c.appendChild(thumbEl(r))});h.appendChild(c)});
+}
+$('#favOnly').onclick=()=>{S.favOnly=!S.favOnly;renderHistory()};
+async function toggleFavorite(id){const r=S.results.find(x=>x.id===id);if(!r)return;r.favorite=!r.favorite;renderHistory();
+  if(S.cur>=0&&S.results[S.cur]===r)tblock(r);
+  try{const rec=await DB.get('renders',id);if(rec){rec.favorite=r.favorite;await DB.put('renders',rec)}}catch(e){persistError(e)}}
+async function askDeleteRender(id){const r=S.results.find(x=>x.id===id);if(!r)return;
+  const n=S.results.filter(x=>x.parentRenderId===id).length;
+  if(await ask({title:'Render\'ı sil',text:`“${r.label}” kalıcı olarak silinecek.`+(n?` Ondan türeyen ${n} düzeltme bir üst sürüme bağlanır.`:''),ok:'Sil',danger:true}))deleteRender(id).catch(persistError)}
+async function deleteRender(id){
+  const i=S.results.findIndex(x=>x.id===id);if(i<0)return;const r=S.results[i],curId=S.cur>=0&&S.results[S.cur]&&S.results[S.cur].id;
+  const isBase=S.view&&S.view.baseRenderId===id;
+  // children of the current base render keep their (dangling) parent id: their source is still the base image
+  if(!isBase)for(const k of S.results.filter(x=>x.parentRenderId===id)){k.parentRenderId=r.parentRenderId||null;
+    const rec=await DB.get('renders',k.id);if(rec){rec.parentRenderId=k.parentRenderId;await DB.put('renders',rec)}}
+  S.results.splice(i,1);if(r.thumbUrl&&r.thumbUrl.startsWith('blob:'))URL.revokeObjectURL(r.thumbUrl);
+  showResult(curId&&curId!==id?S.results.findIndex(x=>x.id===curId):-1);renderHistory();
+  await deleteRenderBlobs(r);await DB.delete('renders',id);toast('Render silindi');refreshNav();
+}
+
+/* ---------- model: project -> view -> render, persisted in RenderrDB ----------
+   project {id,name,createdAt,style}
+   view    {id,projectId,name,createdAt,order,baseImageId,baseThumbId,baseRenderId,width,height,settings,materials}
+   material{id,projectId,name,desc,en,category,color,textureId,createdAt}  (project library; view.materials = ordered ids, number = index+1)
+   render  {id,viewId,imageId,thumbId,source,mode,label,light,engine,prompt,settings,parentRenderId,favorite,date}
+   Active project/view ids live in localStorage (renderr.activeProject / renderr.activeView). */
+function settingsSnapshot(){const o={};SETTING_KEYS.forEach(k=>o[k]=S[k]);o.notes=$('#notes').value;return o}
+function applySettings(o){if(!o)return;SETTING_KEYS.forEach(k=>{if(o[k]!=null)S[k]=o[k]});$('#notes').value=o.notes||'';syncControls()}
+let saveT=null,booting=true;
+function saveViewSettings(){if(booting||!S.view)return;S.view.settings=settingsSnapshot();clearTimeout(saveT);const v=S.view;saveT=setTimeout(()=>DB.put('views',v).catch(persistError),400)}
+let warnedErr=false;
+function persistError(e){if(e&&e.name==='QuotaExceededError'){console.warn('[Renderr] depolama alanı doldu, yazma iptal edildi');quotaPrompt();return}console.error('[Renderr] kayıt hatası',e);if(!warnedErr){warnedErr=true;toast('Kaydedilemedi: '+String(e&&e.message||e).slice(0,80))}}
+function setActive(){store.set('activeProject',S.project&&S.project.id);store.set('activeView',S.view&&S.view.id)}
+async function ensureCanvas(res){if(!res.canvas&&res.imageId){const c=await DB.loadImage(res.imageId);if(c)res.canvas=c}return res.canvas}
+async function blobUrl(id){const b=id&&await DB.getBlob(id);return b?URL.createObjectURL(b):''}
+
+async function createProject(name){
+  const p={id:DB.uid(),name:name||'Proje '+((await DB.list('projects')).length+1),createdAt:new Date().toISOString(),style:{}};
+  await DB.put('projects',p);return p;
+}
+async function createView(canvas,name){
+  if(!S.project){S.project=await createProject();}
+  const views=await DB.list('views',{projectId:S.project.id});
+  const img=await DB.saveImage(canvas);
+  const v={id:DB.uid(),projectId:S.project.id,name:name||'Görünüm '+(views.length+1),createdAt:new Date().toISOString(),
+    order:views.reduce((m,x)=>Math.max(m,x.order||0),0)+1,baseImageId:img.imageId,baseThumbId:img.thumbId,baseRenderId:null,
+    width:img.width,height:img.height,settings:settingsSnapshot(),materials:[]};
+  try{await DB.put('views',v)}catch(e){await dropBlobs(img);throw e}
+  S.view=v;setActive();refreshNav();renderMats();return v;
+}
+async function replaceViewBase(canvas,renderId){
+  if(pendingView)await pendingView;
+  if(!S.view)return createView(canvas);
+  const v=S.view,img=await DB.saveImage(canvas);let old=[v.baseImageId,v.baseThumbId];
+  const prev={...v};
+  // keep the original upload so first-generation renders can still be compared against it
+  if(!v.baseRenderId&&!v.origImageId){v.origImageId=v.baseImageId;v.origThumbId=v.baseThumbId;old=[]}
+  Object.assign(v,{baseImageId:img.imageId,baseThumbId:img.thumbId,baseRenderId:renderId||null,width:img.width,height:img.height});
+  try{await DB.put('views',v)}catch(e){for(const k of Object.keys(v))if(!(k in prev))delete v[k];Object.assign(v,prev);await dropBlobs(img);throw e}
+  // old base blobs are only referenced by this view (render blobs are separate)
+  for(const id of old)if(id)await DB.delete('blobs',id);
+  refreshNav();
+}
+async function saveRender(res){
+  if(pendingView)await pendingView;
+  if(!S.view)await createView(S.base);
+  res.unsaved=true;
+  const img=await DB.saveImage(res.canvas);
+  const {canvas,thumbUrl,unsaved,...rec}=res;Object.assign(rec,{imageId:img.imageId,thumbId:img.thumbId,viewId:S.view.id,date:res.date.toISOString()});
+  try{await DB.put('renders',rec)}catch(e){await dropBlobs(img);throw e} // cancelled write leaves nothing behind
+  Object.assign(res,{imageId:img.imageId,thumbId:img.thumbId,viewId:S.view.id});delete res.unsaved;
+  refreshNav();
+}
+async function dropBlobs(img){for(const id of [img.imageId,img.thumbId])if(id)await DB.delete('blobs',id).catch(()=>{})}
+async function loadRenders(viewId){
+  const list=(await DB.list('renders',{viewId})).sort((a,b)=>a.date<b.date?-1:1);
+  return Promise.all(list.map(async r=>({...r,date:new Date(r.date),canvas:null,thumbUrl:await blobUrl(r.thumbId)})));
+}
+/* open a view: base image, its settings and its render archive */
+async function openView(id){
+  if(S.job)cancelJob(true);
+  const v=id&&await DB.get('views',id);
+  if(!v){S.view=null;S.results=[];if(libFor!==(S.project&&S.project.id))await loadLib();renderHistory();renderMats();showEmpty();setActive();return null}
+  if(v.projectId!==(S.project&&S.project.id))S.project=await DB.get('projects',v.projectId)||S.project;
+  if(!v.materials)v.materials=[];
+  if(libFor!==S.project.id)await loadLib();
+  booting=true;S.view=v;applySettings(v.settings);await applyProjectStyle(v);
+  const base=await DB.loadImage(v.baseImageId);
+  S.results=await loadRenders(v.id);renderHistory();
+  renderMats();
+  if(base)showBase(base);else showEmpty();
+  booting=false;setActive();return v;
+}
+async function listViews(projectId){return (await DB.list('views',{projectId:projectId||(S.project&&S.project.id)})).sort((a,b)=>(a.order||0)-(b.order||0))}
+async function openProject(id){
+  const p=await DB.get('projects',id);if(!p)return null;S.project=p;
+  const views=await listViews(p.id);const last=store.get('activeView',null);
+  await openView((views.find(v=>v.id===last)||views[views.length-1]||{}).id);setActive();return p;
+}
+async function boot(){
+  const {persistent}=await DB.ready();
+  let projects=await DB.list('projects');
+  if(!projects.length)projects=[await createProject('Proje 1')];
+  const want=store.get('activeProject',null);
+  const p=projects.find(x=>x.id===want)||projects.sort((a,b)=>a.createdAt<b.createdAt?-1:1)[0];
+  await openProject(p.id);
+  booting=false;await refreshNav();
+  memBanner(!persistent);
+}
+/* ---------- storage: memory-mode banner, quota exceeded -> usage + cleanup of old non-favorite renders ---------- */
+function memBanner(on){$('#memBan').hidden=!on;$('.app').classList.toggle('mem',!!on)}
+$('#memExport').onclick=async()=>{try{const r=await exportProjectFile();toast('Dışa aktarıldı: '+r.name)}catch(e){persistError(e)}};
+const fmtMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
+/* candidates: renders that are not favorites, not a view's current base, and not the newest render of their view */
+async function cleanupCandidates(){
+  const views=await DB.list('views'),out=[],keys=new Set((await DB.list('projects')).map(p=>p.keyRenderId).filter(Boolean));
+  for(const v of views){
+    const rs=(await DB.list('renders',{viewId:v.id})).sort((a,b)=>a.date<b.date?-1:1),newest=rs[rs.length-1];
+    for(const r of rs)if(!r.favorite&&r.id!==v.baseRenderId&&r!==newest&&!keys.has(r.id))out.push(r);
+  }
+  let bytes=0;for(const r of out)for(const id of [r.imageId,r.thumbId]){const b=id&&await DB.get('blobs',id);if(b)bytes+=b.size||(b.blob&&b.blob.size)||0}
+  return{list:out.sort((a,b)=>a.date<b.date?-1:1),bytes};
+}
+async function cleanupOldRenders(list){
+  list=list||(await cleanupCandidates()).list;const gone=new Set(list.map(r=>r.id));
+  for(const r of list){
+    // re-link children to the nearest surviving ancestor (same rule as deleteRender)
+    let up=r.parentRenderId||null;const byId=new Map(list.map(x=>[x.id,x]));while(up&&gone.has(up))up=byId.get(up).parentRenderId||null;
+    for(const k of await DB.list('renders',{viewId:r.viewId}))if(k.parentRenderId===r.id&&!gone.has(k.id)){k.parentRenderId=up;await DB.put('renders',k)}
+    await deleteRenderBlobs(r);await DB.delete('renders',r.id);
+  }
+  if(S.view&&list.some(r=>r.viewId===S.view.id)){
+    const keep=S.results.filter(r=>r.unsaved); // renders that could not be saved stay on screen
+    const curId=S.cur>=0&&S.results[S.cur]&&S.results[S.cur].id;
+    S.results.forEach(r=>{if(gone.has(r.id)&&r.thumbUrl&&r.thumbUrl.startsWith('blob:'))URL.revokeObjectURL(r.thumbUrl)});
+    S.results=[...(await loadRenders(S.view.id)),...keep];renderHistory();
+    showResult(curId&&!gone.has(curId)?S.results.findIndex(x=>x.id===curId):-1);
+  }
+  await refreshNav();return list.length;
+}
+let quotaOpen=false;
+async function quotaPrompt(){
+  if(quotaOpen)return;quotaOpen=true;
+  try{
+    const est=await DB.estimate(),{list,bytes}=await cleanupCandidates();
+    const used=est&&est.usage,total=est&&est.quota;
+    let text='Tarayıcıdaki depolama alanı doldu; son kayıt iptal edildi (ekrandaki render kaybolmadı ama kaydedilmedi).';
+    if(used!=null&&total)text+=`\n\nKullanılan: ${fmtMB(used)} / ${fmtMB(total)} (%${Math.min(100,Math.round(used/total*100))}).`;
+    if(!list.length){await ask({title:'Depolama alanı doldu',text:text+'\n\nSilinebilecek eski render yok (favoriler, temeller ve her açının son render\'ı korunur). Yer açmak için bir projeyi dışa aktarıp silebilirsin.',ok:'Tamam',cancel:null});return}
+    text+=`\n\nFavori olmayan ${list.length} eski render silinerek yaklaşık ${fmtMB(bytes)} yer açılabilir. Favoriler, temel görseller ve her açının son render'ı korunur.`;
+    if(await ask({title:'Depolama alanı doldu',text,ok:`${list.length} eski render'ı sil`,danger:true,cancel:'Şimdi değil'})){
+      const n=await cleanupOldRenders(list);
+      // retry renders of this view that were cancelled by the quota error
+      let saved=0;for(const r of S.results.filter(x=>x.unsaved&&x.canvas)){try{await saveRender(r);saved++}catch(e){break}}
+      if(saved)renderHistory();
+      const e2=await DB.estimate();
+      toast(`${n} render silindi`+(saved?` · ${saved} render kaydedildi`:'')+(e2&&e2.usage!=null?` · kullanılan ${fmtMB(e2.usage)}`:''));
+    }
+  }catch(e){console.error('[Renderr] temizlik hatası',e)}finally{quotaOpen=false}
+}
+/* ---------- project / view management ---------- */
+async function deleteRenderBlobs(r){for(const id of [r.imageId,r.thumbId])if(id)await DB.delete('blobs',id)}
+async function deleteViewData(v){
+  for(const r of await DB.list('renders',{viewId:v.id})){await deleteRenderBlobs(r);await DB.delete('renders',r.id)}
+  for(const id of [v.baseImageId,v.baseThumbId,v.origImageId,v.origThumbId,v.refImageId,v.refThumbId])if(id)await DB.delete('blobs',id);
+  await DB.delete('views',v.id);
+}
+async function renameView(id,name){const v=await DB.get('views',id);if(!v||!name)return;v.name=name;await DB.put('views',v);if(S.view&&S.view.id===id)S.view.name=name;await refreshNav()}
+async function deleteView(id){
+  const v=await DB.get('views',id);if(!v)return;await deleteViewData(v);
+  if(S.view&&S.view.id===id){const rest=await listViews(v.projectId);await openView((rest[rest.length-1]||{}).id)}
+  await refreshNav();
+}
+async function moveView(id,dir){
+  const list=await listViews();const i=list.findIndex(v=>v.id===id),j=i+dir;if(i<0||j<0||j>=list.length)return;
+  list.forEach((v,k)=>v.order=k+1);[list[i].order,list[j].order]=[list[j].order,list[i].order];
+  await DB.put('views',list[i]);await DB.put('views',list[j]);
+  if(S.view){const me=list.find(v=>v.id===S.view.id);if(me)S.view.order=me.order}
+  await refreshNav();
+}
+async function renameProject(id,name){const p=await DB.get('projects',id);if(!p||!name)return;p.name=name;await DB.put('projects',p);if(S.project&&S.project.id===id)S.project.name=name;await refreshNav()}
+async function purgeProjectData(id){
+  const pr=await DB.get('projects',id);if(pr&&pr.style)for(const b of [pr.style.refImageId,pr.style.refThumbId])if(b)await DB.delete('blobs',b);
+  for(const v of await DB.list('views',{projectId:id}))await deleteViewData(v);
+  for(const m of await DB.list('materials',{projectId:id})){if(m.textureId)await DB.delete('blobs',m.textureId);await DB.delete('materials',m.id)}
+  await DB.delete('projects',id);
+}
+async function deleteProject(id){
+  await purgeProjectData(id);
+  if(S.project&&S.project.id===id){
+    let rest=(await DB.list('projects')).sort((a,b)=>a.createdAt<b.createdAt?-1:1);
+    if(!rest.length)rest=[await createProject('Proje 1')];
+    store.set('activeView',null);await openProject(rest[0].id);
+  }
+  await refreshNav();
+}
+async function newProject(name){const p=await createProject(name);S.project=p;store.set('activeView',null);await openView(null);setActive();await refreshNav();return p}
+
+/* small modal: ask({title,text,value,ok,danger,alt,cancel}) -> string|true on OK, 'alt' on the optional third button, null on cancel.
+   cancel:null hides the cancel button (plain notice). */
+let askRes=null;
+function ask({title,text='',value=null,ok='Tamam',danger=false,alt=null,cancel='Vazgeç'}){
+  $('#askTitle').textContent=title;$('#askText').textContent=text;$('#askText').hidden=!text;
+  const inp=$('#askInput');inp.hidden=value==null;inp.value=value||'';
+  const b=$('#askOk');b.textContent=ok;b.classList.toggle('danger',danger);
+  const a=$('#askAlt');a.hidden=!alt;a.textContent=alt||'';
+  const c=$('#askCancel');c.hidden=cancel==null;c.textContent=cancel||'';
+  open('#ask');setTimeout(()=>value!=null?(inp.focus(),inp.select()):b.focus(),30);
+  return new Promise(r=>askRes=r);
+}
+function askDone(okd){if(!askRes)return;const r=askRes;askRes=null;const inp=$('#askInput');close('#ask');
+  r(okd==='alt'?'alt':okd?(inp.hidden?true:(inp.value.trim()||null)):null)}
+$$('[data-ask]').forEach(b=>b.addEventListener('click',()=>askDone(b.dataset.ask==='2'?'alt':b.dataset.ask==='1')));
+$('#ask').addEventListener('click',e=>{if(e.target.id==='ask')askDone(false)});
+$('#askInput').addEventListener('keydown',e=>{if(e.key==='Enter')askDone(true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(askRes)askDone(false);else matClose();toggleProjMenu(false)}});
+
+function ib(sym,title,fn,cls=''){const b=document.createElement('button');b.className='ib '+cls;b.textContent=sym;b.title=title;b.setAttribute('aria-label',title);b.onclick=e=>{e.stopPropagation();fn()};return b}
+let navSeq=0;
+async function refreshNav(){
+  const seq=++navSeq;
+  $('#projName').textContent=S.project?S.project.name:'—';
+  const views=S.project?await listViews():[];
+  const counts=await Promise.all(views.map(v=>DB.list('renders',{viewId:v.id}).then(l=>l.length)));
+  const urls=await Promise.all(views.map(v=>blobUrl(v.baseThumbId)));
+  if(seq!==navSeq){urls.forEach(u=>u&&URL.revokeObjectURL(u));return}
+  const el=$('#viewList');el.querySelectorAll('.vrow').forEach(r=>{if(r._url)URL.revokeObjectURL(r._url)});el.innerHTML='';el.hidden=!views.length;
+  $('#vTools').hidden=!views.length;qUI();
+  $('#dropTitle').textContent=views.length?'Yeni görünüm ekle':'SketchUp / Revit / Rhino ekran görüntüsü';
+  for(const [i,v] of views.entries()){
+    const row=document.createElement('div');row.className='vrow'+(S.view&&S.view.id===v.id?' on':'');row.dataset.id=v.id;row.tabIndex=0;
+    const th=document.createElement('div');th.className='vt';row._url=urls[i];if(row._url)th.style.backgroundImage=`url(${row._url})`;
+    const nm=document.createElement('div');nm.className='vn';nm.textContent=v.name;const sm=document.createElement('small');sm.textContent=counts[i]?counts[i]+' render':'render yok';nm.appendChild(sm);
+    const acts=document.createElement('div');acts.className='acts';
+    const up=ib('↑︎','Yukarı taşı',()=>moveView(v.id,-1)),dn=ib('↓︎','Aşağı taşı',()=>moveView(v.id,1));up.disabled=i===0;dn.disabled=i===views.length-1;
+    acts.append(up,dn,ib('✎','Yeniden adlandır',async()=>{const n=await ask({title:'Görünümü adlandır',value:v.name,ok:'Kaydet'});if(n)renameView(v.id,n)}),
+      ib('×','Sil',async()=>{if(await ask({title:'Görünümü sil',text:`“${v.name}” ve ${counts[i]} render'ı kalıcı olarak silinecek.`,ok:'Sil',danger:true}))deleteView(v.id).catch(persistError)},'del'));
+    row.append(th,nm,acts);
+    row.onclick=()=>{if(!S.view||S.view.id!==v.id)openView(v.id).then(refreshNav)};
+    row.onkeydown=e=>{if(e.key==='Enter'&&e.target===row)row.onclick()};
+    el.appendChild(row);
+  }
+  if(!$('#projMenu').hidden)await renderProjMenu();
+}
+async function renderProjMenu(){
+  const ps=(await DB.list('projects')).sort((a,b)=>a.createdAt<b.createdAt?-1:1);
+  const ns=await Promise.all(ps.map(p=>DB.list('views',{projectId:p.id}).then(l=>l.length)));
+  const el=$('#projList');el.innerHTML='';
+  for(const [k,p] of ps.entries()){
+    const n=ns[k];
+    const row=document.createElement('div');row.className='mrow'+(S.project&&S.project.id===p.id?' on':'');
+    const nm=document.createElement('button');nm.className='nm';nm.textContent=p.name;nm.onclick=async()=>{toggleProjMenu(false);if(!S.project||S.project.id!==p.id){store.set('activeView',null);await openProject(p.id);await refreshNav()}};
+    const ct=document.createElement('span');ct.className='ct';ct.textContent=n+' görünüm';
+    row.append(nm,ct,ib('✎','Yeniden adlandır',async()=>{toggleProjMenu(false);const v=await ask({title:'Projeyi adlandır',value:p.name,ok:'Kaydet'});if(v)renameProject(p.id,v)}),
+      ib('×','Sil',async()=>{toggleProjMenu(false);if(await ask({title:'Projeyi sil',text:`“${p.name}”, ${n} görünümü ve tüm render'ları kalıcı olarak silinecek.`,ok:'Sil',danger:true}))deleteProject(p.id).catch(persistError)},'del'));
+    el.appendChild(row);
+  }
+}
+function toggleProjMenu(on){const m=$('#projMenu');on=on==null?m.hidden:on;m.hidden=!on;$('#projBtn').setAttribute('aria-expanded',on);if(on)renderProjMenu()}
+$('#projBtn').onclick=e=>{e.stopPropagation();toggleProjMenu()};
+document.addEventListener('click',e=>{if(!$('#projMenu').hidden&&!e.target.closest('.proj'))toggleProjMenu(false)});
+$('#newProj').onclick=async()=>{toggleProjMenu(false);const n=await ask({title:'Yeni proje',value:'Proje '+((await DB.list('projects')).length+1),ok:'Oluştur'});if(n){await newProject(n);toast('Proje oluşturuldu')}};
+
+/* ---------- project export / import (.renderr.json) ----------
+   {format:'renderr-project',schemaVersion,app,exportedAt,project,views[],renders[],materials[],blobs:{id:{type,size,data(base64)}}}
+   Blobs = every value of a key ending in "Id" that points into the blobs store (base images, render images/thumbs, textures, future refs). */
+const EXPORT_FORMAT='renderr-project',EXPORT_SCHEMA=1;
+const REQUIRED_BLOBS={views:['baseImageId'],renders:['imageId'],materials:[]};
+class ImportError extends Error{constructor(list){super(list.join('\n'));this.name='ImportError';this.list=list}}
+const blobToB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+function b64ToBlob(s,type){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
+function idRefs(o,out=new Set()){ // all string values under keys ending in "Id" (nested)
+  if(Array.isArray(o))o.forEach(x=>idRefs(x,out));
+  else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(typeof v==='string'&&/Id$/.test(k))out.add(v);else if(v&&typeof v==='object')idRefs(v,out)}
+  return out;
+}
+async function exportProject(id){
+  id=id||(S.project&&S.project.id);
+  if(S.view&&S.view.projectId===id){clearTimeout(saveT);S.view.settings=settingsSnapshot();await DB.put('views',S.view)}
+  const project=await DB.get('projects',id);if(!project)throw new Error('Proje bulunamadı');
+  const views=await listViews(id),materials=await DB.list('materials',{projectId:id});
+  const renders=(await Promise.all(views.map(v=>DB.list('renders',{viewId:v.id})))).flat().sort((a,b)=>a.date<b.date?-1:1);
+  const blobs={};
+  for(const ref of idRefs([project,views,renders,materials])){const r=await DB.get('blobs',ref);if(r&&r.blob)blobs[ref]={type:r.blob.type||r.type||'',size:r.blob.size,data:await blobToB64(r.blob)}}
+  return{format:EXPORT_FORMAT,schemaVersion:EXPORT_SCHEMA,app:'Renderr',exportedAt:new Date().toISOString(),project,views,renders,materials,blobs};
+}
+const fileSlug=s=>(String(s||'proje').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'proje');
+async function exportProjectFile(id){
+  const data=await exportProject(id),json=JSON.stringify(data);
+  const name=fileSlug(data.project.name)+'.renderr.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  return{name,size:json.length,views:data.views.length,renders:data.renders.length,blobs:Object.keys(data.blobs).length};
+}
+/* structure check -> throws ImportError with Turkish, human-readable reasons */
+function validateExport(d){
+  const E=[],isObj=x=>x&&typeof x==='object'&&!Array.isArray(x),str=x=>typeof x==='string'&&x.length>0;
+  if(!isObj(d))throw new ImportError(['Dosyanın içeriği bir Renderr projesi değil.']);
+  if(d.format!==EXPORT_FORMAT)throw new ImportError(['Bu dosya bir Renderr proje dosyası değil (format alanı eksik ya da farklı).']);
+  if(!Number.isInteger(d.schemaVersion)||d.schemaVersion<1)throw new ImportError(['Dosyada geçerli bir şema sürümü (schemaVersion) yok.']);
+  if(d.schemaVersion>EXPORT_SCHEMA)throw new ImportError([`Bu dosya Renderr'ın daha yeni bir sürümüyle oluşturulmuş (şema ${d.schemaVersion}; bu sürüm en fazla ${EXPORT_SCHEMA} okuyabiliyor).`]);
+  if(!isObj(d.project)||!str(d.project.id)||typeof d.project.name!=='string')E.push('Proje bilgisi eksik ya da bozuk (id / ad).');
+  for(const k of ['views','renders','materials'])if(!Array.isArray(d[k]))E.push(`“${k}” listesi eksik.`);
+  if(!isObj(d.blobs))E.push('Görsel verisi (blobs) eksik.');
+  if(E.length)throw new ImportError(E);
+  const pid=d.project.id,seen=new Set(),viewIds=new Set(d.views.map(v=>v&&v.id));
+  for(const [id,b] of Object.entries(d.blobs)){
+    if(!isObj(b)||typeof b.data!=='string'||typeof b.type!=='string'){E.push(`Görsel ${id} bozuk.`);continue}
+    if(b.data.length%4||!/^[A-Za-z0-9+/]*={0,2}$/.test(b.data)){E.push(`Görsel ${id} geçerli base64 değil.`);continue}
+  }
+  const tr={views:'Görünüm',renders:'Render',materials:'Malzeme'};
+  for(const k of ['views','renders','materials'])d[k].forEach((o,i)=>{
+    const at=`${tr[k]} ${i+1}`;
+    if(!isObj(o)||!str(o.id)){E.push(`${at}: kayıt ya da id eksik.`);return}
+    if(seen.has(o.id))E.push(`${at}: id tekrar ediyor (${o.id}).`);seen.add(o.id);
+    if(k==='views'&&o.projectId!==pid)E.push(`${at} başka bir projeye ait.`);
+    if(k==='materials'&&o.projectId!==pid)E.push(`${at} başka bir projeye ait.`);
+    if(k==='renders'&&!viewIds.has(o.viewId))E.push(`${at}: bağlı olduğu görünüm dosyada yok.`);
+    for(const f of REQUIRED_BLOBS[k])if(!str(o[f]))E.push(`${at}: görsel bağlantısı eksik.`);
+    for(const f of ['baseImageId','baseThumbId','origImageId','origThumbId','imageId','thumbId','textureId'])if(str(o[f])&&!d.blobs[o[f]])E.push(`${at}: görseli dosyada yok.`);
+  });
+  if(E.length)throw new ImportError(E);
+}
+async function readImportFile(file){
+  let text;try{text=await file.text()}catch(e){throw new ImportError(['Dosya okunamadı.'])}
+  try{return JSON.parse(text)}catch(e){throw new ImportError(['Dosya geçerli bir JSON değil; bozulmuş ya da yarım kalmış olabilir.'])}
+}
+/* onConflict: 'ask' (modal) | 'copy' | 'overwrite'. Returns the imported project, or null if cancelled. */
+async function importProject(d,{onConflict='ask',open:openIt=true}={}){
+  validateExport(d);
+  d=JSON.parse(JSON.stringify(d)); // never mutate the caller's object
+  const pid=d.project.id;let mode='new';
+  if(await DB.get('projects',pid)){
+    if(onConflict==='ask'){
+      const ex=await DB.get('projects',pid);
+      const r=await ask({title:'Bu proje zaten var',text:`“${ex.name}” bu bilgisayarda zaten kayıtlı.\nKopya olarak ekleyebilir ya da mevcut projenin üzerine yazabilirsin (mevcut görünümler ve render'lar silinir).`,ok:'Üzerine yaz',danger:true,alt:'Kopya olarak ekle'});
+      if(!r)return null;mode=r==='alt'?'copy':'overwrite';
+    }else mode=onConflict;
+  }
+  if(mode==='new'){ // stray id clash with another project's records -> import as copy
+    for(const k of ['views','renders','materials'])for(const o of d[k])if(mode==='new'&&await DB.get(k,o.id))mode='copy';
+    for(const id of Object.keys(d.blobs))if(mode==='new'&&await DB.get('blobs',id))mode='copy';
+  }
+  if(mode==='copy'){
+    const map=new Map();[d.project,...d.views,...d.renders,...d.materials].forEach(o=>map.set(o.id,DB.uid()));Object.keys(d.blobs).forEach(id=>map.set(id,DB.uid()));
+    d=JSON.parse(JSON.stringify(d),(k,v)=>typeof v==='string'&&map.has(v)?map.get(v):k==='blobs'&&v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).map(([i,b])=>[map.get(i)||i,b])):v);
+    const names=new Set((await DB.list('projects')).map(p=>p.name)),root=d.project.name.replace(/ \(kopya(?: \d+)?\)$/,'');
+    let nm=root+' (kopya)';for(let i=2;names.has(nm);i++)nm=`${root} (kopya ${i})`;
+    d.project.name=nm;d.project.createdAt=new Date().toISOString();
+  }
+  if(mode==='overwrite')await purgeProjectData(pid);
+  const written=[];
+  try{
+    for(const [id,b] of Object.entries(d.blobs)){let blob;try{blob=b64ToBlob(b.data,b.type)}catch(e){throw new ImportError([`Görsel ${id} çözülemedi.`])}await DB.putBlob(blob,id);written.push(['blobs',id])}
+    for(const k of ['materials','views','renders'])for(const o of d[k]){await DB.put(k,o);written.push([k,o.id])}
+    await DB.put('projects',d.project);
+  }catch(e){for(const [s,id] of written.reverse())await DB.delete(s,id).catch(()=>{});throw e}
+  if(openIt){S.project=null;store.set('activeView',null);await openProject(d.project.id);await refreshNav()}
+  return d.project;
+}
+async function importProjectFile(file){
+  try{
+    const p=await importProject(await readImportFile(file));
+    if(p){const n=(await listViews(p.id)).length;toast(`“${p.name}” içe aktarıldı · ${n} görünüm`)}
+    return p;
+  }catch(e){
+    if(e instanceof ImportError){const l=e.list.slice(0,6);if(e.list.length>6)l.push(`… ve ${e.list.length-6} sorun daha.`);
+      await ask({title:'İçe aktarılamadı',text:'Bu dosya içe aktarılamadı:\n• '+l.join('\n• '),ok:'Tamam',cancel:null});return null}
+    persistError(e);return null;
+  }
+}
+$('#expProj').onclick=async e=>{e.stopPropagation();const b=$('#expProj');if(!S.project)return;b.disabled=true;
+  try{const r=await exportProjectFile();toast(`Dışa aktarıldı: ${r.name} (${(r.size/1048576).toFixed(1)} MB)`)}catch(err){persistError(err)}finally{b.disabled=false;toggleProjMenu(false)}};
+/* wipe every project, view, material, render and image from this browser (API key and engine choice stay) */
+async function wipeAll(){
+  if(S.job)cancelJob(true);for(const st of ['renders','views','materials','projects','blobs'])for(const r of await DB.list(st))await DB.delete(st,r.id);
+  store.set('activeProject',null);store.set('activeView',null);
+}
+$('#wipeAll').onclick=async()=>{toggleProjMenu(false);
+  if(!await ask({title:'Tüm verileri sil',text:'Bu tarayıcıdaki tüm projeler, kesitler, malzemeler, moodboard\'lar ve render\'lar kalıcı olarak silinecek. Geri alınamaz. Önce saklamak istediğin projeyi dışa aktarabilirsin.',ok:'Hepsini sil',danger:true}))return;
+  try{await wipeAll();location.reload()}catch(e){persistError(e)}};
+$('#impProj').onclick=e=>{e.stopPropagation();toggleProjMenu(false);$('#impFile').value='';$('#impFile').click()};
+$('#impFile').onchange=()=>{const f=$('#impFile').files[0];if(f)importProjectFile(f)};
+
+/* ---------- material list (per view) backed by the project material library ---------- */
+const MAT_CATS=[{id:'floor',tr:'Zemin'},{id:'wall',tr:'Duvar'},{id:'furniture',tr:'Mobilya'},{id:'textile',tr:'Tekstil'},{id:'lighting',tr:'Aydınlatma'},{id:'other',tr:'Diğer'}];
+const catTr=id=>(MAT_CATS.find(c=>c.id===id)||MAT_CATS[5]).tr;
+S.lib=[];let libFor=null;const texUrls=new Map();
+async function loadLib(){
+  const pid=S.project&&S.project.id;libFor=pid;
+  const list=pid?(await DB.list('materials',{projectId:pid})).sort((a,b)=>a.createdAt<b.createdAt?-1:1):[];
+  if(libFor!==pid)return;
+  texUrls.forEach(u=>URL.revokeObjectURL(u));texUrls.clear();
+  for(const m of list)if(m.textureId){const u=await blobUrl(m.textureId);if(u)texUrls.set(m.id,u)}
+  S.lib=list;
+}
+function viewMats(){return S.view?(S.view.materials||[]).map(id=>S.lib.find(m=>m.id===id)).filter(Boolean):[]}
+function matText(m){return (m.en||'').trim()||[m.name,m.desc].map(x=>(x||'').trim()).filter(Boolean).join(', ')}
+function materialsLine(){const ms=viewMats();if(!ms.length)return '';
+  return 'Materials: '+ms.map((m,i)=>`${i+1} — ${matText(m)}`).join('; ')+'. Apply these materials only to the matching existing surfaces and objects.'}
+function swatchStyle(el,m){const u=texUrls.get(m.id);el.style.backgroundImage=u?`url(${u})`:'';el.style.backgroundColor=!u&&m.color?m.color:''}
+function matsChanged(){renderMats();matMarks.redraw();mmChrome();update()}
+async function saveViewNow(){if(!S.view)return;clearTimeout(saveT);await DB.put('views',S.view)}
+function renderMats(){
+  const el=$('#matList');el.innerHTML='';const ms=viewMats();
+  ms.forEach((m,i)=>{
+    const row=document.createElement('div');row.className='mrow';row.dataset.id=m.id;row.tabIndex=0;row.title=matText(m);
+    const no=document.createElement('span');no.className='mno';no.textContent=i+1;
+    const sw=document.createElement('span');sw.className='msw';swatchStyle(sw,m);
+    const nm=document.createElement('div');nm.className='mn';nm.textContent=m.name||matText(m)||'—';
+    const sm=document.createElement('small');sm.textContent=catTr(m.category)+(m.desc?' · '+m.desc:'');nm.appendChild(sm);
+    const nmk=mmCount(m.id);let mmc=null;if(nmk){mmc=document.createElement('span');mmc.className='mmc';mmc.textContent='◎'+nmk;mmc.title=nmk+' işaret'}
+    const acts=document.createElement('div');acts.className='acts';
+    const mb=ib('◎','Görüntüde işaretle',()=>S.mm&&S.mm.matId===m.id?mmEnd():mmStart(m.id),'mm'+(S.mm&&S.mm.matId===m.id?' on':''));mb.disabled=!S.base;
+    const up=ib('↑︎','Yukarı taşı',()=>moveMaterial(m.id,-1)),dn=ib('↓︎','Aşağı taşı',()=>moveMaterial(m.id,1));up.disabled=i===0;dn.disabled=i===ms.length-1;
+    acts.append(mb,up,dn,ib('✎','Düzenle',()=>matOpen(m.id)),ib('×','Bu görünümden çıkar',()=>askRemoveMaterial(m.id),'del'));
+    row.append(no,sw,nm);if(mmc)row.append(mmc);row.append(acts);if(S.mm&&S.mm.matId===m.id)row.classList.add('on');row.onclick=()=>matOpen(m.id);row.onkeydown=e=>{if(e.key==='Enter'&&e.target===row)matOpen(m.id)};
+    el.appendChild(row);
+  });
+  const sel=$('#matLib'),rest=S.lib.filter(m=>!(S.view&&(S.view.materials||[]).includes(m.id)));
+  sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent=rest.length?`Kütüphaneden ekle (${rest.length})…`:'Kütüphanede başka malzeme yok';sel.appendChild(o0);
+  rest.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=`${m.name||matText(m)} · ${catTr(m.category)}`;sel.appendChild(o)});
+  sel.disabled=!rest.length||!S.view;$('#matNew').disabled=!S.project;
+  $('#matHint').textContent=S.lib.length?`Kütüphane: ${S.lib.length} malzeme · bu görünümde ${ms.length}`+(ms.length&&!matMarks.getMarkers().length?' · ◎ ile görüntüde işaretle, kolajda numara olur':''):'Malzemeler prompt\'a numaralı eklenir ve projedeki tüm görünümlerde kullanılabilir.';
+}
+async function createMaterial(data={},{toView=true}={}){
+  if(!S.project)S.project=await createProject();
+  const m={id:DB.uid(),projectId:S.project.id,name:(data.name||'').trim(),desc:(data.desc||'').trim(),en:(data.en||'').trim(),
+    category:MAT_CATS.some(c=>c.id===data.category)?data.category:'other',color:data.color||null,textureId:data.textureId||null,createdAt:new Date().toISOString()};
+  await DB.put('materials',m);S.lib.push(m);
+  if(m.textureId){const u=await blobUrl(m.textureId);if(u)texUrls.set(m.id,u)}
+  if(toView&&S.view){S.view.materials=[...(S.view.materials||[]),m.id];await saveViewNow()}
+  matsChanged();return m;
+}
+async function updateMaterial(id,patch){const m=S.lib.find(x=>x.id===id);if(!m)return null;
+  if('textureId' in patch&&m.textureId&&m.textureId!==patch.textureId){await DB.delete('blobs',m.textureId);const u=texUrls.get(id);if(u)URL.revokeObjectURL(u);texUrls.delete(id)}
+  Object.assign(m,patch);if(m.textureId&&!texUrls.has(id)){const u=await blobUrl(m.textureId);if(u)texUrls.set(id,u)}
+  await DB.put('materials',m);matsChanged();return m}
+async function addMaterialToView(id){if(!S.view||!S.lib.some(m=>m.id===id))return false;const l=S.view.materials||(S.view.materials=[]);if(l.includes(id))return false;l.push(id);await saveViewNow();matsChanged();return true}
+async function removeMaterialFromView(id){if(!S.view)return false;const l=S.view.materials||[];const i=l.indexOf(id);if(i<0)return false;l.splice(i,1);dropMatMarks(S.view,id);if(S.mm&&S.mm.matId===id)mmEnd();loadMatMarks();await saveViewNow();matsChanged();return true}
+async function moveMaterial(id,dir){const l=S.view&&S.view.materials;if(!l)return;const i=l.indexOf(id),j=i+dir;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];await saveViewNow();matsChanged()}
+async function materialUsage(id){return (await DB.list('views',{projectId:S.project.id})).filter(v=>(v.materials||[]).includes(id))}
+async function deleteMaterial(id){const m=S.lib.find(x=>x.id===id);if(!m)return false;
+  for(const v of await materialUsage(id)){const t=S.view&&S.view.id===v.id?S.view:v;t.materials=(t.materials||[]).filter(x=>x!==id);dropMatMarks(t,id);await DB.put('views',t)}
+  if(S.view){S.view.materials=(S.view.materials||[]).filter(x=>x!==id);dropMatMarks(S.view,id);if(S.mm&&S.mm.matId===id)mmEnd();loadMatMarks()}
+  if(m.textureId)await DB.delete('blobs',m.textureId);const u=texUrls.get(id);if(u)URL.revokeObjectURL(u);texUrls.delete(id);
+  await DB.delete('materials',id);S.lib=S.lib.filter(x=>x.id!==id);matsChanged();return true}
+async function askRemoveMaterial(id){const ms=viewMats(),i=ms.findIndex(m=>m.id===id);if(i<0)return;const m=ms[i],after=ms.length-1-i;
+  if(await ask({title:'Malzemeyi çıkar',text:`${i+1}. “${m.name||matText(m)}” bu görünümün listesinden çıkarılacak (kütüphanede kalır).`+(mmCount(id)?` Görüntüdeki ${mmCount(id)} işareti de silinir.`:'')+(after?` Sonraki ${after} malzemenin numarası bir azalır.`:''),ok:'Çıkar',danger:true}))removeMaterialFromView(id).catch(persistError)}
+/* edit dialog */
+let matEdit=null;
+$('#matCat').innerHTML=MAT_CATS.map(c=>`<option value="${c.id}">${c.tr}</option>`).join('');
+function matPreview(){const p=$('#matPrev'),d=matEdit;const u=d.texCanvas?d.texCanvas.toDataURL('image/jpeg',.8):d.textureId?texUrls.get(d.id):'';
+  p.style.backgroundImage=u?`url(${u})`:'';p.style.backgroundColor=!u&&d.color?d.color:'';p.classList.toggle('has',!!(u||d.color));p.textContent=u||d.color?'':'YOK'}
+function matEnHint(){$('#matEn').placeholder=[$('#matName').value.trim(),$('#matDesc').value.trim()].filter(Boolean).join(', ')||'ör. light oak parquet floor, matte finish'}
+async function matOpen(id){
+  const m=id&&S.lib.find(x=>x.id===id);
+  matEdit={id:m?m.id:null,color:m?m.color:null,textureId:m?m.textureId:null,texCanvas:null};
+  $('#matTitle').textContent=m?'Malzemeyi düzenle':'Yeni malzeme';$('#matName').value=m?m.name:'';$('#matDesc').value=m?m.desc:'';$('#matEn').value=m?m.en:'';$('#matCat').value=m?m.category:'other';
+  if(m&&m.color)$('#matColor').value=m.color;$('#matDel').hidden=!m;matEnHint();matPreview();
+  const us=$('#matUsage');us.hidden=true;open('#matDlg');setTimeout(()=>$('#matName').focus(),30);
+  if(m){const n=(await materialUsage(m.id)).length;if(matEdit&&matEdit.id===m.id){us.hidden=n<2;us.textContent=`Bu malzeme ${n} görünümde kullanılıyor; değişiklik hepsine uygulanır.`}}
+}
+function matClose(){matEdit=null;close('#matDlg')}
+async function matSave(){const d=matEdit;if(!d)return;
+  const data={name:$('#matName').value.trim(),desc:$('#matDesc').value.trim(),en:$('#matEn').value.trim(),category:$('#matCat').value,color:d.color};
+  if(!data.name&&!data.en){toast('Malzemeye bir ad ver.');$('#matName').focus();return}
+  try{
+    let tex=d.textureId;if(d.texCanvas)tex=await DB.putBlob(await blobOf(d.texCanvas,'image/jpeg',.85));
+    if(d.id)await updateMaterial(d.id,{...data,textureId:tex||null});else await createMaterial({...data,textureId:tex});
+    matClose();
+  }catch(e){persistError(e)}
+}
+$('#matNew').onclick=()=>matOpen(null);
+$('#matLib').onchange=e=>{const id=e.target.value;if(id)addMaterialToView(id).catch(persistError)};
+$$('[data-mat="0"]').forEach(b=>b.onclick=matClose);
+$('#matDlg').addEventListener('click',e=>{if(e.target.id==='matDlg')matClose()});
+$('#matOk').onclick=matSave;
+['matName','matDesc'].forEach(id=>{$('#'+id).addEventListener('input',matEnHint);$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')matSave()})});
+$('#matColor').addEventListener('input',e=>{if(!matEdit)return;matEdit.color=e.target.value;matEdit.texCanvas=null;matEdit.textureId=null;matPreview()});
+$('#matTexBtn').onclick=()=>$('#matTexFile').click();
+$('#matTexFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!matEdit)return;
+  const me=matEdit;try{let img;if(isPdf(f)){img=await fileToCanvas(f,1024);if(!img)return}else{const u=URL.createObjectURL(f);img=await loadImage(u);URL.revokeObjectURL(u)}if(matEdit!==me)return;me.texCanvas=toCanvas(img,256);matPreview()}catch(_){toast('Görsel okunamadı.')}};
+$('#matClr').onclick=()=>{if(!matEdit)return;Object.assign(matEdit,{color:null,textureId:null,texCanvas:null});matPreview()};
+$('#matDel').onclick=async()=>{const d=matEdit;if(!d||!d.id)return;const m=S.lib.find(x=>x.id===d.id);const n=(await materialUsage(d.id)).length;
+  if(await ask({title:'Kütüphaneden sil',text:`“${m.name||matText(m)}” kütüphaneden kalıcı olarak silinecek`+(n?` ve ${n} görünümün listesinden çıkarılacak; numaralar yeniden sıralanır.`:'.'),ok:'Sil',danger:true})){matClose();deleteMaterial(d.id).catch(persistError)}};
+
+/* ---------- material markers on the image (per view; number = position in the view's material list) ---------- */
+function mmList(v){return (v&&v.matMarks&&v.matMarks.list)||[]}
+function mmCount(id){return mmList(S.view).filter(m=>m.matId===id).length}
+function dropMatMarks(v,id){if(v&&v.matMarks)v.matMarks.list=v.matMarks.list.filter(m=>m.matId!==id)}
+/* stored in the base-image coordinates they were drawn in; rescaled when the base size changes */
+function loadMatMarks(){
+  mmLoading=true;
+  try{const v=S.view,mm=v&&v.matMarks,ok=new Set((v&&v.materials)||[]);
+    if(mm&&mm.list.length&&S.base){matMarks.setSize(mm.w,mm.h);matMarks.setMarkers(mm.list.filter(m=>ok.has(m.matId)));matMarks.setSize(S.base.width,S.base.height)}
+    else{matMarks.setMarkers([]);if(S.base)matMarks.setSize(S.base.width,S.base.height)}}
+  finally{mmLoading=false}
+  mmChrome();
+}
+function onMatMarks(ms){
+  if(mmLoading||!S.view||!S.base)return;
+  const v=S.view;v.matMarks={w:S.base.width,h:S.base.height,list:ms.map(({n,...m})=>m)};
+  clearTimeout(mmSaveT);mmSaveT=setTimeout(()=>DB.put('views',v).catch(persistError),300);
+  renderMats();mmChrome();
+}
+function mmStart(matId){
+  if(!S.base||!S.view||!(S.view.materials||[]).includes(matId))return false;
+  if(S.fix)fixEnd();
+  S.mm={matId};S.mmShow=true;matMarks.setTool(matMarks.tool&&matMarks.tool!=='select'?matMarks.tool:'pin');
+  renderMats();mmChrome();toast('İşaretlenecek yüzeye dokun');return true;
+}
+function mmEnd(){if(!S.mm)return;S.mm=null;matMarks.setTool(null);renderMats();mmChrome()}
+function mmChrome(){
+  const fixing=!!(S.fix&&!S.fix.cleanup),n=mmList(S.view).length,on=!!S.mm;
+  matMarks.el.style.display=fixing||!(S.mmShow||on)?'none':'';
+  $('#mmTools').hidden=!on;if(on)$('#toolbar').hidden=true;else if(!fixing)$('#toolbar').hidden=!S.base;
+  const ms=viewMats();
+  $('#mmShow').hidden=fixing||!n;$('#mmShow').classList.toggle('on',S.mmShow);$('#mmShow').textContent=(S.mmShow?'İşaretler ✓︎':'İşaretler')+' '+n;
+  $('#colBtn').hidden=fixing||!S.base||!ms.length;
+  if(on){const i=(S.view.materials||[]).indexOf(S.mm.matId),m=S.lib.find(x=>x.id===S.mm.matId);
+    $('#mmNo').textContent=i+1;$('#mmName').textContent=m?(m.name||matText(m)):'';const c=mmCount(S.mm.matId);$('#mmCount').textContent=c?c+' işaret':'görüntüye dokun'}
+}
+$('#mmDone').onclick=mmEnd;
+$('#mmShow').onclick=()=>{S.mmShow=!S.mmShow;mmChrome()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.mm&&!matMarks.selected&&!document.querySelector('.overlay.on'))mmEnd()});
+/* ---------- annotated collage: image + material markers + numbered list (2 columns above 20) ---------- */
+function fitText(g,t,w){t=String(t||'');if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+async function collageCanvas(opt={}){
+  if(!S.base)return null;
+  try{await document.fonts.ready}catch(_){}
+  const r=!opt.base&&S.cur>=0&&S.results[S.cur];let img=S.base;if(r)img=await ensureCanvas(r).catch(()=>null)||S.base;
+  const pic=matMarks.exportCanvas(img),ms=viewMats();
+  const IH=1100,iw=Math.round(Math.min(1700,IH*pic.width/pic.height)),ih=Math.round(iw*pic.height/pic.width);
+  const cols=ms.length>20?2:1,rows=Math.max(1,Math.ceil(ms.length/cols)),RH=62,CW=640,GAP=40,P=56,HEAD=156,FOOT=110;
+  const listW=cols*CW+(cols-1)*28,listH=54+rows*RH;
+  const W=P+iw+GAP+listW+P,H=HEAD+Math.max(ih,listH)+FOOT+P*.5;
+  const c=document.createElement('canvas');c.width=W;c.height=Math.round(H);const g=c.getContext('2d');
+  const MONO="'IBM Plex Mono',ui-monospace,monospace",SERIF="'Instrument Serif',Georgia,serif",SANS="'Inter Tight',system-ui,sans-serif";
+  const INK='#1C1B19',INK3='#8A8478',LINE='#C2B9A5',ACC='#C2502C';
+  g.fillStyle='#F3EFE6';g.fillRect(0,0,W,c.height);
+  g.strokeStyle=INK;g.lineWidth=2;g.strokeRect(P*.5,P*.5,W-P,c.height-P);
+  // header
+  const pn=S.project&&S.project.name||'Proje',vn=S.view&&S.view.name||'Görünüm';
+  g.fillStyle=INK;g.textBaseline='alphabetic';g.textAlign='left';g.font=`italic 52px ${SERIF}`;g.fillText('Malzeme kolajı',P,P+46);
+  g.font=`500 17px ${MONO}`;g.fillStyle=INK3;g.fillText(fitText(g,(pn+' · '+vn+' · '+(r?'Render v'+versionOf(r):'Model')).toLocaleUpperCase('tr-TR'),iw-40),P,P+84);
+  g.textAlign='right';g.fillText(ms.length+' MALZEME',W-P,P+84);g.textAlign='left';
+  g.strokeStyle=LINE;g.lineWidth=1;g.beginPath();g.moveTo(P,HEAD-12);g.lineTo(W-P,HEAD-12);g.stroke();
+  // image
+  g.drawImage(pic,P,HEAD,iw,ih);g.strokeStyle=INK;g.lineWidth=1;g.strokeRect(P+.5,HEAD+.5,iw-1,ih-1);
+  // list
+  const lx=P+iw+GAP;
+  for(let k=0;k<cols;k++){const x=lx+k*(CW+28);g.font=`600 15px ${MONO}`;g.fillStyle=INK3;g.fillText('NO',x,HEAD+22);g.fillText('MALZEME',x+112,HEAD+22);g.strokeStyle=INK;g.beginPath();g.moveTo(x,HEAD+36);g.lineTo(x+CW,HEAD+36);g.stroke()}
+  const texs=await Promise.all(ms.map(m=>{const u=texUrls.get(m.id);return u?loadImage(u).catch(()=>null):null}));
+  ms.forEach((m,i)=>{
+    const k=Math.floor(i/rows),j=i%rows,x=lx+k*(CW+28),y=HEAD+54+j*RH;
+    g.fillStyle=INK;g.fillRect(x,y+9,40,40);g.fillStyle='#fff';g.font=`600 ${i>=99?15:20}px ${MONO}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),x+20,y+30);
+    g.textAlign='left';g.textBaseline='alphabetic';
+    const sx=x+52,sy=y+7,sw=44;
+    if(texs[i]){const t=texs[i],s=Math.max(sw/t.width,sw/t.height);g.save();g.beginPath();g.rect(sx,sy,sw,sw);g.clip();g.drawImage(t,sx+(sw-t.width*s)/2,sy+(sw-t.height*s)/2,t.width*s,t.height*s);g.restore()}
+    else if(m.color){g.fillStyle=m.color;g.fillRect(sx,sy,sw,sw)}
+    else{g.save();g.beginPath();g.rect(sx,sy,sw,sw);g.clip();g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;for(let d=-sw;d<sw;d+=6){g.beginPath();g.moveTo(sx+d,sy+sw);g.lineTo(sx+d+sw,sy);g.stroke()}g.restore()}
+    g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(sx+.5,sy+.5,sw-1,sw-1);
+    const n=mmCount(m.id),tx=x+112,tw=CW-112-(n?56:0);
+    g.fillStyle=INK;g.font=`500 23px ${SANS}`;g.fillText(fitText(g,m.name||matText(m)||'—',tw),tx,y+27);
+    g.fillStyle=INK3;g.font=`500 14px ${MONO}`;g.fillText(fitText(g,(catTr(m.category)+(m.desc?' · '+m.desc:'')).toLocaleUpperCase('tr-TR'),tw),tx,y+48);
+    if(n){g.textAlign='right';g.fillStyle=INK3;g.font=`600 15px ${MONO}`;g.fillText('◎'+n,x+CW,y+27);g.textAlign='left'}
+    g.strokeStyle='#D6CFBF';g.beginPath();g.moveTo(x,y+RH-.5);g.lineTo(x+CW,y+RH-.5);g.stroke();
+  });
+  if(!ms.length){g.fillStyle=INK3;g.font=`500 15px ${MONO}`;g.fillText('Bu görünümde malzeme yok.',lx,HEAD+80)}
+  // title block (antet)
+  const fy=c.height-P*.5-FOOT+16,cells=[['Proje',pn],['Açı',vn],['Kaynak',r?r.label.split(' · ')[0]+' v'+versionOf(r):'Model'],['Tarih',new Date().toLocaleDateString('tr-TR')],['Drawn by','Ahmet Yenme']];
+  g.strokeStyle=INK;g.lineWidth=1;g.beginPath();g.moveTo(P*.5,fy-16);g.lineTo(W-P*.5,fy-16);g.stroke();
+  g.fillStyle=INK;g.font=`italic 48px ${SERIF}`;g.fillText('Render',P,fy+46);const bw=g.measureText('Render').width;g.fillStyle=ACC;g.fillText('r',P+bw,fy+46);
+  const cx0=P+200,cw=(W-P-cx0)/cells.length;
+  cells.forEach(([k,v],i)=>{const x=cx0+i*cw;g.strokeStyle=LINE;g.beginPath();g.moveTo(x-14,fy-16);g.lineTo(x-14,c.height-P*.5);g.stroke();
+    g.fillStyle=INK3;g.font=`500 14px ${MONO}`;g.fillText(k.toLocaleUpperCase('tr-TR'),x,fy+14);g.fillStyle=INK;g.font=`500 20px ${MONO}`;g.fillText(fitText(g,(k==='Drawn by'?'Drawn by: ':'')+v,cw-24),x,fy+46)});
+  const order=(S.view&&S.view.materials)||[];
+  c.layout={cols,rows,count:ms.length,markers:matMarks.getMarkers().map(m=>({id:m.id,matId:m.matId,label:String(order.indexOf(m.matId)+1)})),list:ms.map((m,i)=>({n:i+1,id:m.id,name:m.name}))};
+  return c;
+}
+let colCanvas=null,colUrl=null;
+async function openCollage(){
+  const c=await collageCanvas();if(!c)return null;colCanvas=c;
+  if(colUrl)URL.revokeObjectURL(colUrl);colUrl=URL.createObjectURL(await blobOf(c,'image/png'));
+  $('#colImg').src=colUrl;$('#colInfo').textContent=`${c.layout.count} malzeme${c.layout.cols>1?' · iki sütun':''} · ${c.layout.markers.length} işaret · ${c.width}×${c.height} px`;
+  open('#colDlg');return c;
+}
+function closeCollage(){close('#colDlg')}
+$('#colBtn').onclick=()=>openCollage().catch(e=>{console.error(e);toast('Kolaj oluşturulamadı')});
+$$('[data-col="0"]').forEach(b=>b.onclick=closeCollage);
+$('#colDlg').addEventListener('click',e=>{if(e.target.id==='colDlg')closeCollage()});
+$('#colDl').onclick=()=>{if(colCanvas)download(colCanvas,'renderr-kolaj-'+((S.view&&S.view.name)||'gorunum').replace(/[^\w\u00C0-\u017F-]+/g,'-').toLowerCase()+'.png')};
+
+/* ---------- moodboard: one per project (project.style.refImageId); older per-view ones are still read ---------- */
+function refThumbUI(){const t=$('#refThumb');t.style.backgroundImage=S.ref?`url(${S.ref.toDataURL('image/jpeg',.8)})`:'';t.textContent=S.ref?'':'YOK'}
+async function applyProjectStyle(v){
+  const st=(S.project&&S.project.style)||{},refId=st.refImageId||v.refImageId;
+  S.ref=refId?await DB.loadImage(refId).catch(()=>null):null;refThumbUI();syncControls();
+}
+async function setViewRef(canvas){ // moodboard chosen in the panel -> stored on the project
+  const p=S.project;if(!p)return;const img=await DB.saveImage(canvas,{max:1200,thumb:96});
+  const prev=p.style,st={...(p.style||{})},old=[st.refImageId,st.refThumbId];st.refImageId=img.imageId;st.refThumbId=img.thumbId;p.style=st;
+  try{await DB.put('projects',p)}catch(e){p.style=prev;await dropBlobs(img);throw e}
+  for(const id of old)if(id)await DB.delete('blobs',id);
+}
+/* effective prompt of any view without opening it (for tests and the queue preview) */
+async function promptForView(id){
+  const v=await DB.get('views',id);if(!v)return null;const eff={...(v.settings||{})};
+  const save={};SETTING_KEYS.forEach(k=>save[k]=S[k]);const sv=S.view,fix=S.fix,notes=$('#notes').value;
+  try{S.fix=null;S.view=v;SETTING_KEYS.forEach(k=>{if(eff[k]!=null)S[k]=eff[k]});$('#notes').value=eff.notes||'';return buildPrompt()}
+  finally{Object.assign(S,save);S.view=sv;S.fix=fix;$('#notes').value=notes}
+}
+
+/* ---------- sequential render queue: project.queue {ids,pos,engine} persisted -> resumes after reload ---------- */
+const Q=()=>S.project&&S.project.queue||null;
+async function saveQ(){if(S.project)await DB.put('projects',S.project)}
+async function startQueue(ids,engine=S.engine){
+  if(!S.project||!ids.length)return;S.project.queue={ids:[...ids],pos:0,engine,startedAt:new Date().toISOString()};await saveQ();return runQueueStep();
+}
+async function runQueueStep(){
+  const q=Q();if(!q)return;
+  while(q.pos<q.ids.length&&!(await DB.get('views',q.ids[q.pos])))q.pos++;
+  if(q.pos>=q.ids.length)return finishQueue();
+  await saveQ();
+  if(S.fix)fixEnd();
+  if(!S.view||S.view.id!==q.ids[q.pos])await openView(q.ids[q.pos]);
+  await refreshNav();
+  if(q.engine==='api'){qUI();const ok=await runApi();if(!ok&&Q())await failQueue(S.lastApiError)}
+  else startJob();
+}
+function queueAfterResult(res){
+  const q=Q();if(!q||!S.view||q.ids[q.pos]!==S.view.id||res.mode!=='render')return;
+  q.pos++;saveQ().catch(persistError);
+  if(q.pos>=q.ids.length)finishQueue();else setTimeout(()=>runQueueStep().catch(persistError),q.engine==='api'?50:450);
+}
+async function finishQueue(){const q=Q();if(!q)return;const n=q.ids.length;delete S.project.queue;await saveQ();qUI();toast(`Kuyruk bitti · ${n} açı`)}
+async function stopQueue(){if(!Q())return;delete S.project.queue;await saveQ();S.awaitingResult=false;jobEnd();close('#bridge');qUI();toast('Kuyruk durduruldu')}
+async function skipQueue(){const q=Q();if(!q)return;q.pos++;await saveQ();S.awaitingResult=false;jobEnd();close('#bridge');return runQueueStep()}
+async function failQueue(msg){
+  const q=Q(),v=await DB.get('views',q.ids[q.pos]);qUI();
+  await ask({title:'Kuyruk durdu',text:`“${v?v.name:'?'}” (${q.pos+1}/${q.ids.length}) render alınamadı.\n${String(msg||'').slice(0,200)}\n\nKuyruk bu açıda bekliyor: “Devam et” ile yeniden dene, “Atla” ile geç.`,ok:'Tamam',cancel:null});
+}
+let qSeq=0;
+async function qUI(){
+  const seq=++qSeq,q=Q(),bar=$('#qBar'),box=$('#qRes');
+  if(!q){bar.hidden=true;box.hidden=true;$('#jobQ').hidden=true;return}
+  const v=await DB.get('views',q.ids[q.pos]);if(seq!==qSeq)return;
+  const label=`${Math.min(q.pos+1,q.ids.length)}/${q.ids.length} · ${v?v.name:'—'}`,busy=$('#busy').classList.contains('on');
+  const btn=(t,fn)=>{const b=document.createElement('button');b.className='btn sm';b.textContent=t;b.onclick=()=>fn().catch(persistError);return b};
+  const fill=(el,title,actions)=>{el.innerHTML='';const b=document.createElement('b');b.textContent=title;const s=document.createElement('span');s.textContent=label;el.append(b,s,...actions);
+    const pg=document.createElement('div');pg.className='prog';const i=document.createElement('i');i.style.width=(q.pos/q.ids.length*100)+'%';pg.appendChild(i);el.appendChild(pg)};
+  bar.hidden=!bridgeOpen();if(!bar.hidden)fill(bar,'Kuyruk',[btn('Atla',skipQueue),btn('Durdur',stopQueue)]);
+  const jq=$('#jobQ');jq.hidden=!S.job;if(S.job)jq.textContent='Kuyruk '+label;
+  box.hidden=bridgeOpen()||busy||!!S.job;if(!box.hidden)fill(box,'Kuyruk duraklatıldı',[btn('Devam et',runQueueStep),btn('Atla',skipQueue),btn('Durdur',stopQueue)]);
+}
+/* queue dialog: choose + order views */
+let QD=[];
+async function openQueueDlg(){
+  const views=await listViews();QD=views.map(v=>({id:v.id,name:v.name,on:true}));
+  $('#qHelp').textContent=S.engine==='api'?'API: açılar sırayla otomatik render\'lanır (ücretli). Hata olursa kuyruk o açıda durur.':'Ücretsiz: her açı için görseller klasöre, prompt panoya gider ve ChatGPT açılır; sonuç klasöre düşünce ya da yapıştırınca sıradakine geçilir. Atla / Durdur her adımda açık. Sayfayı yenilersen kaldığın yerden devam edebilirsin.';
+  qList();open('#qDlg');
+}
+function qList(){
+  const el=$('#qList');el.innerHTML='';
+  QD.forEach((d,i)=>{const row=document.createElement('div');row.className='qrow';
+    const n=document.createElement('span');n.className='qn';n.textContent=String(i+1).padStart(2,'0');
+    const lb=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=d.on;cb.onchange=()=>{d.on=cb.checked;qCount()};
+    const t=document.createElement('span');t.textContent=d.name;lb.append(cb,t);
+    const up=ib('↑︎','Yukarı',()=>{[QD[i-1],QD[i]]=[QD[i],QD[i-1]];qList()}),dn=ib('↓︎','Aşağı',()=>{[QD[i+1],QD[i]]=[QD[i],QD[i+1]];qList()});up.disabled=!i;dn.disabled=i===QD.length-1;
+    row.append(n,lb,up,dn);el.appendChild(row)});
+  qCount();
+}
+function qCount(){const n=QD.filter(d=>d.on).length;$('#qCount').textContent=n+' açı seçildi';$('#qStart').disabled=!n}
+$('#qBtn').onclick=()=>openQueueDlg().catch(persistError);
+$('#qStart').onclick=()=>{const ids=QD.filter(d=>d.on).map(d=>d.id);close('#qDlg');startQueue(ids).catch(persistError)};
+
+/* small API for tests */
+window.Renderr={extraImages,extraCanvas,openBridge,startJob,cancelJob,jobFiles,get job(){return S.job},pollJob:()=>pollJob(),setDirHandle:h=>{fsHandle=h;fsUI()},get markers(){return markers},get project(){return S.project},get view(){return S.view},get results(){return S.results},
+  createProject,openProject,openView,listViews,listProjects:()=>DB.list('projects'),newViewFromCanvas,sample,
+  newProject,renameProject,deleteProject,renameView,deleteView,moveView,refreshNav,
+  addResult,showResult,setAsBase,toggleFavorite,deleteRender,
+  get library(){return S.lib},viewMaterials:viewMats,materialsLine,createMaterial,updateMaterial,addMaterialToView,removeMaterialFromView,moveMaterial,deleteMaterial,buildPrompt,
+  get matMarks(){return matMarks},mmStart,mmEnd,collageCanvas,openCollage,
+  exportProject,exportProjectFile,importProject,importProjectFile,validateExport,EXPORT_SCHEMA,
+  simulateQuota:(n,skip)=>DB.simulateQuota(n,skip),quotaPrompt,cleanupCandidates,cleanupOldRenders,memBanner,
+  promptForView,
+  get queue(){return Q()},startQueue,runQueueStep,skipQueue,stopQueue,openQueueDlg};
+function tblock(r){const L=LIGHTS.find(l=>l.id===S.light);$('#tbMode').textContent=r?r.label.split(' · ')[0]+(versionOf(r)>1?' · v'+versionOf(r):'')+(r.favorite?' ★︎':''):'Model';$('#tbLight').textContent=r?r.light:L.tr;$('#tbEngine').textContent=r?r.engine:'—';const d=r?r.date:new Date();$('#tbDate').textContent=d.toLocaleDateString('tr-TR')}
+
+/* ---------- touch-to-fix: numbered markers on a render -> targeted correction saved as its child ---------- */
+S.fix=null;S.fixNotes={};
+function fixSource(){return S.fix&&S.results.find(r=>r.id===S.fix.sourceId)||null}
+function fixPrompt(){
+  if(S.fix.cleanup)return ['This image still contains leftover colored marker rings, outlines or numbers drawn on top of it. Remove them completely and reconstruct the surfaces underneath seamlessly.',
+    'Change nothing else: every other pixel, material, light and the camera stay identical.',keep,'Photorealistic architectural photography, no text, no markers.','Keep the original aspect ratio.'].join('\n');
+  const ms=markers.getMarkers(),shape={pin:'circle',rect:'rectangle',lasso:'freehand outline'};
+  return [`This image is a photorealistic render with ${ms.length} numbered, colored marker ${ms.length===1?'outline':'outlines'} drawn on top of it. Each marker outlines an area to correct.`,
+    ...ms.map(m=>`Change only the area inside marker ${m.n} (${shape[m.type]}): ${(S.fixNotes[m.id]||'').trim()||'[describe the change]'}.`),
+    'Everything outside the marked areas must stay identical: same pixels, materials, lighting and camera.',keep,
+    'Match each change to the scene\'s perspective, scale, lighting and material quality so it blends seamlessly.',
+    'Remove all marker outlines, rings and numbers completely from the final image. Photorealistic, no text.','Keep the original aspect ratio.'].join('\n');
+}
+async function fixStart(){
+  const r=S.results[S.cur];if(!r||!await ensureCanvas(r))return;
+  mmEnd();S.fix={sourceId:r.id};S.fixNotes={};markers.setMarkers([]);markers.setTool('pin');
+  $('#modeSec').hidden=true;$('#fixSec').hidden=false;fixChrome();renderFixList();update();
+  toast('Değişecek yere dokun');
+}
+function fixEnd(){
+  if(!S.fix)return;S.fix=null;S.fixNotes={};markers.setTool(null);markers.setMarkers([]);
+  $('#modeSec').hidden=false;$('#fixSec').hidden=true;S.split=.5;fixChrome();update();
+}
+function bridgeClosed(){qUI();if(S.fix&&S.fix.cleanup){S.fix=null;fixChrome();update()}}
+/* view chrome while fixing: the render fills the frame, no split handle */
+function fixChrome(){
+  const on=!!(S.fix&&!S.fix.cleanup),r=S.cur>=0&&S.results[S.cur];
+  if(on){S.split=0;placeSplit();$('#handle').hidden=$('#bL').hidden=true}
+  else if(r){$('#handle').hidden=$('#bL').hidden=false;placeSplit()}
+  $('#toolbar').hidden=on||!S.base;
+  $('#fixBtn').hidden=on||!r;$('#cleanBtn').hidden=on||!r||r.mode!=='fix';
+  $('#useAsBase').hidden=$('#saveBtn').hidden=on||!r;
+  $('#go').textContent=on?'Düzeltmeyi uygula':goLabel();
+  mmChrome();
+}
+function onMarkers(ms){
+  if(!S.fix||S.fix.cleanup)return;
+  const known=new Set(Object.keys(S.fixNotes)),fresh=ms.find(m=>!known.has(m.id));
+  ms.forEach(m=>{if(!(m.id in S.fixNotes))S.fixNotes[m.id]=''});
+  renderFixList();update();
+  if(fresh){const ta=$(`#fixList [data-id="${fresh.id}"] textarea`);if(ta)ta.focus({preventScroll:true})}
+}
+function onMarkerSelect(id){$$('#fixList .fixrow').forEach(r=>r.classList.toggle('on',r.dataset.id===id));if(S.fix&&!S.fix.cleanup)update()}
+function renderFixList(){
+  const box=$('#fixList'),ms=markers.getMarkers(),focused=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.fixrow');
+  const keepId=focused&&focused.dataset.id,caret=keepId&&document.activeElement.selectionStart;
+  box.textContent='';
+  if(!ms.length){box.innerHTML='<div class="fixempty">Henüz işaret yok. Render üzerinde değişmesini istediğin yere dokun.</div>';return}
+  const tn={pin:'Nokta',rect:'Dikdörtgen',lasso:'Kement'};
+  ms.forEach(m=>{
+    const row=document.createElement('div');row.className='fixrow'+(m.id===markers.selected?' on':'');row.dataset.id=m.id;
+    row.innerHTML=`<span class="no" style="background:${m.color}">${m.n}</span><textarea rows="2" placeholder="Burada ne değişsin? (${tn[m.type]})" aria-label="İşaret ${m.n} talimatı"></textarea><button class="x" title="İşareti sil" aria-label="İşaret ${m.n} sil">×</button>`;
+    const ta=row.querySelector('textarea');ta.value=S.fixNotes[m.id]||'';
+    ta.oninput=()=>{S.fixNotes[m.id]=ta.value;row.classList.toggle('missing',false);update()};
+    ta.onfocus=()=>{if(markers.selected!==m.id)markers.select(m.id)};
+    row.querySelector('.x').onclick=()=>markers.remove(m.id);
+    box.appendChild(row);
+  });
+  if(keepId){const ta=$(`#fixList [data-id="${keepId}"] textarea`);if(ta){ta.focus({preventScroll:true});try{ta.setSelectionRange(caret,caret)}catch(_){}}}
+}
+function fixUpdate(){
+  $('#promptOut').textContent=buildPrompt();
+  const ms=markers.getMarkers(),src=fixSource(),miss=ms.filter(m=>!(S.fixNotes[m.id]||'').trim());
+  let ok=true,why=S.engine==='api'?'Düzeltme API ile gönderilir (ücretli).':'Ücretsiz: ChatGPT ya da Gemini uygulaması üzerinden.';
+  if(!src||!src.canvas){ok=false;why='Render yükleniyor…'}
+  else if(!ms.length){ok=false;why='Değişecek yere dokunup işaret bırak.'}
+  else if(miss.length){ok=false;why=(miss.length===1?`${miss[0].n} numaralı işaretin`:`${miss.map(m=>m.n).join(', ')} numaralı işaretlerin`)+' talimatı boş.'}
+  $$('#fixList .fixrow').forEach(r=>r.classList.toggle('missing',r.dataset.id!==markers.selected&&miss.some(m=>m.id===r.dataset.id)));
+  if(S.job){ok=false;why="Sonuç bekleniyor: düzeltilmiş render'ı yapıştır ya da klasöre kaydet."}
+  $('#go').disabled=!ok;$('#goHint').textContent=why;
+}
+$('#fixBtn').onclick=fixStart;
+$('#fixCancel').onclick=()=>{fixEnd();toast('Düzeltme iptal edildi')};
+$('#cleanBtn').onclick=async()=>{const r=S.results[S.cur];if(!r||!await ensureCanvas(r))return;S.fix={sourceId:r.id,cleanup:true};update();S.engine==='api'?runApi():startJob()};
+
+/* ---------- go ---------- */
+$('#go').onclick=()=>S.engine==='api'?runApi():startJob();
+$('#addResultBtn').onclick=()=>{S.awaitingResult=true;$('#resFile').click()};
+const EXTRA_TXT={guide:['Malzeme kolajını kopyala','Numaralı malzeme rehberi: hangi malzeme nereye gider.'],mood:['Moodboard\'u kopyala','Renk paleti ve malzeme havası için.']};
+const EXTRA_FILE={guide:'malzeme-kolaji',mood:'moodboard'};
+function renderExtraSteps(ex){const box=$('#stExtra');box.innerHTML='';
+  ex.forEach((k,i)=>{const d=document.createElement('div');d.className='step';d.dataset.extra=k;
+    d.innerHTML='<div class="n"></div><div><p></p><small></small></div><div class="acts"><button class="btn sm">Kopyala</button><button class="btn sm">İndir</button></div>';
+    d.querySelector('.n').textContent='1'+'bcd'[i];d.querySelector('p').textContent=`Görsel ${i+2}: ${EXTRA_TXT[k][0]}`;d.querySelector('small').textContent=EXTRA_TXT[k][1];
+    const [cp,dl]=d.querySelectorAll('button');
+    cp.onclick=async()=>{const c=await extraCanvas(k);if(c){await copyImage(c);d.classList.add('done')}};
+    dl.onclick=async()=>{const c=await extraCanvas(k);if(c){download(c,`renderr-${i+2}-${EXTRA_FILE[k]}.png`);d.classList.add('done')}};
+    box.appendChild(d)})}
+$('#dlAll').onclick=async()=>{const ex=extraImages();download(inputImage(),'renderr-1-model.png');
+  for(let i=0;i<ex.length;i++){const c=await extraCanvas(ex[i]);if(c)download(c,`renderr-${i+2}-${EXTRA_FILE[ex[i]]}.png`)}
+  $('#st1').classList.add('done');$$('#stExtra .step').forEach(s=>s.classList.add('done'))};
+function openBridge(){$$('#bridge .step').forEach(s=>s.classList.remove('done'));const ex=extraImages();
+  $('#st1sub').textContent=S.fix?(S.fix.cleanup?'Temizlenecek render kopyalanır.':'Render, numaralı işaret halkalarıyla birlikte kopyalanır.'):ex.length?`Görsel 1: model görüntüsü. Uygulamaya ${ex.length+1} görseli numara sırasıyla ekle (ya da "Tümünü indir").`:'Hazırlanan görüntü panoya kopyalanır (olmazsa indirilir).';
+  $('#dlAll').hidden=!ex.length;renderExtraSteps(ex);
+  S.awaitingResult=true;open('#bridge');qUI()}
+$('#dropback').onclick=()=>$('#resFile').click();
+$('#resFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const c=await fileToCanvas(f);if(c)addResult(c)};
+dnd($('#dropback'),async f=>{const c=await fileToCanvas(f);if(c)addResult(c)});
+async function runApi(){
+  const key=$('#apiKey').value.trim(); if(!key){open('#settings');toast('Önce API anahtarını gir');S.lastApiError='API anahtarı girilmemiş.';return false}
+  const model=$('#model').value; $('#busy').classList.add('on');
+  try{
+    const img=inputImage(); const parts=[{text:buildPrompt()},{inline_data:{mime_type:'image/jpeg',data:img.toDataURL('image/jpeg',.9).split(',')[1]}}];
+    for(const k of extraImages()){const c=await extraCanvas(k);if(c)parts.push({inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}})}
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+    const j=await r.json(); if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    const p=(j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData||p.inline_data); if(!p)throw new Error('Model görsel döndürmedi. Prompt\'u ya da modeli değiştirip tekrar dene.');
+    const d=p.inlineData||p.inline_data; const im=await loadImage(`data:${d.mimeType||d.mime_type};base64,${d.data}`); addResult(toCanvas(im,2400),'API · '+model);return true;
+  }catch(e){ const m=String(e.message||e);S.lastApiError=m; toast(/quota|429|RESOURCE/i.test(m)?'Kota yok: bu anahtarda görsel üretim kapalı (ücretsiz katman). Ücretsiz moda geç.':/Failed to fetch|NetworkError/i.test(m)?'Bağlantı engellendi. Dosyayı bilgisayarında tarayıcıda açtığından emin ol.':'Hata: '+m.slice(0,160)) }
+  finally{$('#busy').classList.remove('on');if(S.fix&&S.fix.cleanup)S.fix=null}
+  return false;
+}
+
+/* ---------- one-click free flow: prompt -> clipboard, numbered files -> linked "Renderr klasörü"/<job>/, ChatGPT opens, result picked up from the folder or by paste/drop ---------- */
+let fsHandle=null;
+const fsKV=(mode,fn)=>new Promise((res,rej)=>{if(!window.indexedDB)return res(null);const rq=indexedDB.open('renderr-fs',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');
+  rq.onerror=()=>rej(rq.error);rq.onsuccess=()=>{const db=rq.result;let tx,r;try{tx=db.transaction('kv',mode);r=fn(tx.objectStore('kv'))}catch(e){db.close();return rej(e)}tx.oncomplete=()=>{db.close();res(r&&r.result)};tx.onerror=()=>{db.close();rej(tx.error)}}});
+async function fsLoad(){if(fsHandle)return fsHandle;try{fsHandle=await fsKV('readonly',st=>st.get('dir'))||null}catch(e){}return fsHandle}
+async function fsSave(h){fsHandle=h;try{await fsKV('readwrite',st=>st.put(h,'dir'))}catch(e){/* mock / non-cloneable handle: keep in memory */}fsUI()}
+function fsUI(){const n=$('#fsName');if(n)n.textContent=!window.showDirectoryPicker?'tarayıcı desteklemiyor (görseller indirilir)':fsHandle?fsHandle.name:'seçilmedi'}
+async function fsPick(){const h=await window.showDirectoryPicker({id:'renderr',mode:'readwrite',startIn:'pictures'});await fsSave(h);toast('Renderr klasörü: '+h.name);return h}
+/* returns a writable dir handle, or null (no API / user declined); 'activation' when permission needs a click */
+async function linkedDir(){
+  if(!window.showDirectoryPicker)return null;
+  const act=!navigator.userActivation||navigator.userActivation.isActive;
+  let h=await fsLoad();
+  if(h){let p='granted';try{p=h.queryPermission?await h.queryPermission({mode:'readwrite'}):'granted'}catch(e){}
+    if(p==='granted')return h;if(!act)return 'activation';
+    try{p=await h.requestPermission({mode:'readwrite'})}catch(e){p='denied'}
+    if(p==='granted')return h}
+  if(!act)return 'activation';
+  if(S.job)jobBar('Renderr klasörünü seç: görseller ve sonuçlar orada toplanır (yalnız bir kez sorulur)');
+  try{return await fsPick()}catch(e){fsFail(e);return null}
+}
+function fsFail(e){console.warn('Renderr klasörü:',e);toast(e&&e.name==='AbortError'?'Klasör seçilmedi, görseller indiriliyor':'Klasör açılamadı ('+(e&&e.name||'hata')+'), görseller indiriliyor')}
+$('#fsPick').onclick=()=>fsPick().catch(e=>{console.warn(e);if(e.name!=='AbortError')toast('Klasör açılamadı: '+e.name)});
+function jobFiles(){ // [{name,get}] in send order
+  const out=[{name:'renderr-1-model.png',get:async()=>inputImage()}];
+  extraImages().forEach((k,i)=>out.push({name:`renderr-${i+2}-${EXTRA_FILE[k]}.png`,get:()=>extraCanvas(k)}));
+  return out}
+const safeName=t=>String(t||'gorunum').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'gorunum';
+function stamp(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
+async function writeFile(dir,name,data){const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(data);await w.close()}
+let jobSeq=0;
+async function startJob(){
+  if(S.job)jobEnd();
+  if(!S.base){toast('Önce bir görünüm yükle.');return}
+  const seq=++jobSeq,prompt=buildPrompt(),files=jobFiles();
+  S.job={seq,viewId:S.view&&S.view.id,inputs:new Set(files.map(f=>f.name).concat('prompt.txt')),dir:null,state:'prep',clip:false};
+  S.awaitingResult=true;jobBar('Hazırlanıyor…');update();
+  S.job.clip=await copyText(prompt);if(!S.job||S.job.seq!==seq)return;
+  let dir=await linkedDir();if(!S.job||S.job.seq!==seq)return;
+  if(dir==='activation'){S.job.state='need-click';jobBar('Sıradaki açı hazır · klasör izni için tıkla');return}
+  try{
+    if(dir){const sub=await dir.getDirectoryHandle(`${safeName(S.view&&S.view.name)}-${stamp()}`,{create:true});
+      for(const f of files){const c=await f.get();if(c)await writeFile(sub,f.name,await blobOf(c))}
+      await writeFile(sub,'prompt.txt',new Blob([prompt],{type:'text/plain'}));
+      if(!S.job||S.job.seq!==seq)return;S.job.dir=sub;S.job.dirName=dir.name+'/'+sub.name}
+    else{for(const f of files){const c=await f.get();if(c)await download(c,f.name)}}
+  }catch(e){if(!S.job||S.job.seq!==seq)return;console.warn(e);toast('Klasöre yazılamadı, görseller indiriliyor');S.job.dir=null;for(const f of files){const c=await f.get();if(c)await download(c,f.name)}}
+  if(!S.job||S.job.seq!==seq)return;
+  S.job.state='wait';
+  window.open('https://chatgpt.com/','_blank','noopener');
+  jobBar((S.job.dir?`Görseller klasörde (${S.job.dirName})`:'Görseller indirildi')+(S.job.clip?' · prompt panoda':' · prompt kopyalanamadı')+' · sonucu buraya yapıştır ya da '+(S.job.dir?'klasöre kaydet':'sürükle'));
+  if(S.job.dir)S.job.timer=setInterval(()=>pollJob().catch(e=>console.warn(e)),2000);
+}
+async function pollJob(){
+  const J=S.job;if(!J||!J.dir||J.busy)return false;J.busy=true;
+  try{
+    for await(const [name,h] of J.dir.entries()){
+      if(h.kind!=='file'||J.inputs.has(name)||!/\.(png|jpe?g|webp)$/i.test(name))continue;
+      const f=await h.getFile();if(!f.size)continue;
+      let c;try{c=await fileToCanvas(f)}catch(e){continue} // still being written: retry next poll
+      if(S.job!==J)return false;
+      J.inputs.add(name);addResult(c);toast('Sonuç klasörden alındı: '+name);return true;
+    }
+  }finally{J.busy=false}
+  return false;
+}
+function jobEnd(){const J=S.job;if(!J)return;clearInterval(J.timer);S.job=null;$('#jobBar').hidden=true;$('#stage').classList.remove('over');qUI();update()}
+function cancelJob(silent){if(!S.job)return;jobEnd();S.awaitingResult=false;bridgeClosed();if(!silent)toast('İptal edildi')}
+function jobBar(msg){
+  const bar=$('#jobBar'),acts=$('#jobActs');bar.hidden=false;$('#jobMsg').textContent=msg;acts.innerHTML='';
+  const b=(t,fn,cls)=>{const x=document.createElement('button');x.className='btn sm'+(cls?' '+cls:'');x.textContent=t;x.onclick=fn;acts.appendChild(x);return x};
+  if(S.job&&S.job.state==='need-click')b('ChatGPT\'de render al',()=>startJob(),'primary');
+  if(S.job&&S.job.state==='wait'){const a=document.createElement('a');a.className='btn sm';a.href='https://chatgpt.com/';a.target='_blank';a.rel='noopener';a.textContent='ChatGPT ↗︎';acts.appendChild(a);
+    if(!S.job.clip)b('Prompt\'u kopyala',async()=>{if(await copyText(buildPrompt())&&S.job){S.job.clip=true}})}
+  b('Elle yap',()=>{jobEnd();openBridge()});
+  b('İptal',()=>cancelJob());
+  qUI();
+}
+dnd($('#jobBar'),async f=>{if(!S.job)return;const c=await fileToCanvas(f);if(c&&S.job)addResult(c)});
+fsLoad().then(fsUI);
+
+/* ---------- overlays / toast ---------- */
+function open(s){$(s).classList.add('on')} function close(s){$(s).classList.remove('on')} function bridgeOpen(){return $('#bridge').classList.contains('on')}
+$$('[data-close]').forEach(b=>b.onclick=()=>{b.closest('.overlay').classList.remove('on');S.awaitingResult=false;bridgeClosed()});
+$$('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o){o.classList.remove('on');S.awaitingResult=false;bridgeClosed()}}));
+$('#enginePill').onclick=()=>open('#settings');
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$$('.overlay.on').length){$$('.overlay').forEach(o=>o.classList.remove('on'));bridgeClosed()}});
+
+engineUI(); tblock(null);
+window.RenderrReady=boot().catch(e=>{booting=false;persistError(e)});
+})();
+</script>
+</body>
+</html>
